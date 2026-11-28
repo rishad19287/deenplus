@@ -94,6 +94,10 @@ body {
   display: block;
 }
 
+.hidden {
+  display: none !important;
+}
+
 .prayer-hero {
   background: linear-gradient(135deg, #136f47 0%, #0d4f32 100%);
   color: #ffffff;
@@ -187,6 +191,7 @@ body {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
+  gap: 8px;
 }
 
 .card-tag {
@@ -294,11 +299,19 @@ body {
 
 .arabic-text {
   font-size: 20px;
-  line-height: 1.8;
+  line-height: 1.85;
   text-align: right;
   color: var(--text-dark);
   margin: 8px 0;
   font-weight: 600;
+}
+
+.translit-text {
+  font-size: 12px;
+  font-style: italic;
+  color: #0d4f32;
+  margin-bottom: 6px;
+  line-height: 1.4;
 }
 
 .quote-text {
@@ -308,10 +321,47 @@ body {
   margin-bottom: 6px;
 }
 
+.hindi-meaning {
+  font-size: 12px;
+  color: #4b5563;
+  background: #f5faf7;
+  border-left: 3px solid var(--emerald);
+  padding: 6px 9px;
+  border-radius: 6px;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
 .quote-ref {
   font-size: 11px;
   font-weight: 700;
   color: var(--emerald);
+}
+
+.filter-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+
+.pill-btn {
+  background: #ffffff;
+  border: 1px solid #cfe3d7;
+  color: var(--text-dark);
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pill-btn.active {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #ffffff;
 }
 
 .quran-top-bar {
@@ -533,10 +583,6 @@ body {
   margin-bottom: 14px;
 }
 
-.form-box.hidden, .hidden {
-  display: none !important;
-}
-
 .form-box input {
   width: 100%;
   padding: 10px 12px;
@@ -703,22 +749,405 @@ body {
   margin-top: 1px;
 }
 
+/* DIGITAL TASBEEH STYLING */
+.tasbeeh-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.tasbeeh-active-header {
+  background: #ffffff;
+  border: 1px solid #dcebe2;
+  border-radius: 16px;
+  padding: 11px 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(19, 111, 71, 0.06);
+}
+
+.tasbeeh-active-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tasbeeh-badge-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--emerald);
+  color: #f6e7b2;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.tasbeeh-active-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasbeeh-active-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasbeeh-read-btn {
+  background: #f4faf6;
+  border: 1px solid #cfe3d7;
+  color: var(--emerald-dark);
+  padding: 7px 11px;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tasbeeh-read-panel {
+  background: #ffffff;
+  border: 1px solid #cfe3d7;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.tasbeeh-status-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tasbeeh-meta-pill {
+  background: #ffffff;
+  border: 1px solid #cfe3d7;
+  color: var(--text-dark);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tasbeeh-streak-pill {
+  background: #fdf6dc;
+  border: 1px solid #e7d493;
+  color: #7c5c0c;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tasbeeh-ring-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 4px 0 12px;
+}
+
+.tasbeeh-ring-stage {
+  position: relative;
+  width: 248px;
+  height: 248px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tasbeeh-bead {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  margin: -7px 0 0 -7px;
+  background: radial-gradient(circle at 35% 30%, #f3e3ad 0%, #c9ab5b 68%, #9c7d32 100%);
+  border: 1px solid rgba(13, 79, 50, 0.25);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.14);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.tasbeeh-bead.done {
+  background: radial-gradient(circle at 35% 30%, #249b66 0%, #136f47 72%, #0a3f27 100%);
+  box-shadow: 0 0 0 1.5px #d8c27a;
+}
+
+.tasbeeh-center-dial {
+  position: relative;
+  z-index: 2;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #edf7f1 100%);
+  border: 2px solid #d5e8dd;
+  box-shadow: 0 8px 20px rgba(13, 79, 50, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  text-align: center;
+}
+
+.tasbeeh-count-num {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--emerald-dark);
+  line-height: 1.05;
+}
+
+.tasbeeh-of-target {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.tasbeeh-set-info {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--emerald);
+  background: #e3f3ea;
+  padding: 2px 8px;
+  border-radius: 12px;
+  margin-top: 4px;
+}
+
+.tasbeeh-dial-arabic {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-top: 5px;
+  line-height: 1.3;
+  max-width: 152px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasbeeh-dial-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  max-width: 145px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasbeeh-tassel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -6px;
+}
+
+.tasbeeh-tassel-cap {
+  width: 16px;
+  height: 18px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1b8a59 0%, #0d4f32 100%);
+  border: 1.5px solid var(--gold);
+}
+
+.tasbeeh-tassel-fringe {
+  width: 18px;
+  height: 16px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    #d8c27a 0px,
+    #d8c27a 2px,
+    #136f47 2px,
+    #136f47 4px
+  );
+  margin-top: 1px;
+}
+
+.tasbeeh-cta-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.tasbeeh-tap-btn {
+  background: linear-gradient(135deg, #136f47 0%, #0d4f32 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(216, 194, 122, 0.55);
+  padding: 12px 28px;
+  border-radius: 26px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(19, 111, 71, 0.25);
+}
+
+.tasbeeh-tap-btn:active {
+  transform: scale(0.97);
+}
+
+.tasbeeh-benefit-note {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 14px;
+  padding: 0 8px;
+}
+
+.tasbeeh-picker-card {
+  margin-bottom: 8px;
+}
+
+.tasbeeh-picker-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.tb-set-card {
+  background: #f5fbf7;
+  border: 1px solid #cce3d6;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.tb-set-card.active-item {
+  border-color: var(--emerald);
+  background: #e7f5ed;
+}
+
+.tb-set-badge {
+  background: var(--emerald);
+  color: #f6e7b2;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.tb-item-card {
+  background: #ffffff;
+  border: 1px solid #e0ede5;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 9px;
+  cursor: pointer;
+}
+
+.tb-item-card.active-item {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 1px var(--emerald);
+}
+
+.tb-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tb-item-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.tb-item-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.tb-item-arabic {
+  font-size: 18px;
+  line-height: 1.75;
+  text-align: right;
+  color: var(--emerald-dark);
+  margin: 7px 0 4px;
+  font-weight: 600;
+}
+
+.tb-item-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.tb-count-chip {
+  background: #e8f5ee;
+  color: var(--emerald-dark);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 12px;
+}
+
 .bottom-nav {
   position: fixed;
   bottom: 0;
   width: 100%;
   max-width: 440px;
+  height: 76px;
   background: var(--nav-bg);
-  padding: 10px 8px 12px;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
   border-top-left-radius: 18px;
   border-top-right-radius: 18px;
   z-index: 30;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.bottom-nav:active {
+  cursor: grabbing;
+}
+
+.nav-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
 .nav-btn {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 74px;
   background: transparent;
   border: none;
   display: flex;
@@ -727,6 +1156,7 @@ body {
   gap: 5px;
   cursor: pointer;
   color: #cbd5e1;
+  will-change: transform;
 }
 
 .nav-pill {
@@ -751,6 +1181,7 @@ body {
 .nav-btn span {
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .nav-btn.active .nav-pill {
