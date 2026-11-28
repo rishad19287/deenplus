@@ -4,839 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DeenPlus</title>
-  <style>
-    :root {
-      --emerald: #136f47;
-      --emerald-dark: #0d4f32;
-      --emerald-pill: #184336;
-      --emerald-pill-active: #1f5c49;
-      --gold: #d8c27a;
-      --nav-bg: #0b0e0d;
-      --text-dark: #111827;
-      --text-muted: #5b6770;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      background: #dce8e1;
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
-    }
-
-    .app-shell {
-      width: 100%;
-      max-width: 440px;
-      min-height: 100vh;
-      background: linear-gradient(180deg, #f5fbf7 0%, #e9f4ee 100%);
-      padding-bottom: 96px;
-      position: relative;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-    }
-
-    .top-bar {
-      background: #ffffff;
-      padding: 13px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #dcebe2;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: var(--emerald);
-      color: #ffffff;
-      display: grid;
-      place-items: center;
-      font-size: 18px;
-    }
-
-    .brand-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--text-dark);
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .loc-chip {
-      background: #e8f5ee;
-      color: var(--emerald);
-      border: 1px solid #cbe4d6;
-      padding: 6px 10px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .screen {
-      display: none;
-      padding: 14px 16px;
-    }
-
-    .screen.active {
-      display: block;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .prayer-hero {
-      background: linear-gradient(135deg, #136f47 0%, #0d4f32 100%);
-      color: #ffffff;
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 8px 20px rgba(19, 111, 71, 0.22);
-    }
-
-    .date-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      opacity: 0.92;
-      margin-bottom: 10px;
-      gap: 6px;
-    }
-
-    .hijri-pill {
-      background: rgba(255, 255, 255, 0.16);
-      padding: 4px 9px;
-      border-radius: 20px;
-      font-weight: 600;
-      color: #f6e7b2;
-      text-align: right;
-    }
-
-    .next-prayer-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 12px;
-    }
-
-    .next-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      opacity: 0.85;
-    }
-
-    .next-name {
-      font-size: 23px;
-      font-weight: 800;
-      margin-top: 2px;
-    }
-
-    .countdown-box {
-      text-align: right;
-    }
-
-    .countdown-time {
-      font-size: 18px;
-      font-weight: 800;
-      color: #f6e7b2;
-    }
-
-    .mini-timings {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-      background: rgba(0, 0, 0, 0.2);
-      padding: 8px 6px;
-      border-radius: 12px;
-      text-align: center;
-    }
-
-    .mini-slot span {
-      display: block;
-      font-size: 10px;
-      opacity: 0.85;
-    }
-
-    .mini-slot strong {
-      display: block;
-      font-size: 11px;
-      margin-top: 2px;
-    }
-
-    .card {
-      background: #ffffff;
-      border: 1px solid #dcebe2;
-      border-radius: 16px;
-      padding: 15px;
-      margin-bottom: 14px;
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      gap: 8px;
-    }
-
-    .card-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--emerald);
-      background: #e6f4ec;
-      padding: 4px 9px;
-      border-radius: 20px;
-    }
-
-    .card-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--text-dark);
-      margin-bottom: 6px;
-    }
-
-    .card-desc {
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.45;
-      margin-bottom: 12px;
-    }
-
-    .search-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .search-row input, .city-input {
-      flex: 1;
-      padding: 11px 12px;
-      border: 1px solid #cfe3d7;
-      border-radius: 11px;
-      font-size: 13px;
-      outline: none;
-      background: #f7fbf9;
-    }
-
-    .primary-btn {
-      background: var(--emerald);
-      color: #ffffff;
-      border: none;
-      padding: 11px 14px;
-      border-radius: 11px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .secondary-btn {
-      background: #e3f3ea;
-      color: var(--emerald);
-      border: 1px solid #bfe0ce;
-      padding: 8px 11px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .section-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-dark);
-      margin-bottom: 10px;
-    }
-
-    .quick-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .quick-item {
-      background: #ffffff;
-      border: 1px solid #dcebe2;
-      border-radius: 14px;
-      padding: 10px 6px;
-      text-align: center;
-      cursor: pointer;
-    }
-
-    .quick-icon {
-      width: 34px;
-      height: 34px;
-      margin: 0 auto 6px;
-      border-radius: 10px;
-      background: #e8f5ee;
-      color: var(--emerald);
-      display: grid;
-      place-items: center;
-      font-size: 16px;
-    }
-
-    .quick-item span {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-
-    .arabic-text {
-      font-size: 20px;
-      line-height: 1.85;
-      text-align: right;
-      color: var(--text-dark);
-      margin: 8px 0;
-      font-weight: 600;
-    }
-
-    .translit-text {
-      font-size: 12px;
-      font-style: italic;
-      color: #0d4f32;
-      margin-bottom: 6px;
-      line-height: 1.4;
-    }
-
-    .quote-text {
-      font-size: 13px;
-      color: #374151;
-      line-height: 1.5;
-      margin-bottom: 6px;
-    }
-
-    .hindi-meaning {
-      font-size: 12px;
-      color: #4b5563;
-      background: #f5faf7;
-      border-left: 3px solid var(--emerald);
-      padding: 6px 9px;
-      border-radius: 6px;
-      margin-top: 6px;
-      line-height: 1.45;
-    }
-
-    .quote-ref {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--emerald);
-    }
-
-    .filter-pills {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 10px;
-    }
-
-    .pill-btn {
-      background: #ffffff;
-      border: 1px solid #cfe3d7;
-      color: var(--text-dark);
-      padding: 6px 11px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .pill-btn.active {
-      background: var(--emerald);
-      border-color: var(--emerald);
-      color: #ffffff;
-    }
-
-    /* Quran Kareem Styles */
-    .quran-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .lang-select {
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid #cfe3d7;
-      background: #ffffff;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-
-    .last-read-banner {
-      background: #e6f4ec;
-      border: 1px solid #c3e2d1;
-      color: #0d4f32;
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    .surah-item {
-      background: #ffffff;
-      border: 1px solid #dcebe2;
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    .surah-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .surah-num {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      background: #e8f5ee;
-      color: var(--emerald);
-      font-size: 12px;
-      font-weight: 800;
-      display: grid;
-      place-items: center;
-    }
-
-    .surah-name {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-dark);
-    }
-
-    .surah-meta {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .surah-arabic {
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--emerald-dark);
-    }
-
-    .ayah-card {
-      background: #ffffff;
-      border: 1px solid #dcebe2;
-      border-radius: 14px;
-      padding: 13px;
-      margin-bottom: 10px;
-    }
-
-    .ayah-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-
-    .ayah-badge {
-      background: #e8f5ee;
-      color: var(--emerald);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 20px;
-    }
-
-    .bookmark-btn {
-      background: transparent;
-      border: 1px solid #d5e6dc;
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .bookmark-btn.saved {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      color: #92400e;
-    }
-
-    /* Prayer & Qibla Styles */
-    .prayer-table {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .prayer-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #f6fbf8;
-      border: 1px solid #dfeee5;
-      border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 14px;
-    }
-
-    .qibla-box {
-      text-align: center;
-      padding: 8px 0;
-    }
-
-    .compass-ring {
-      width: 150px;
-      height: 150px;
-      margin: 12px auto;
-      border-radius: 50%;
-      border: 3px solid #136f47;
-      background: radial-gradient(circle, #f3faf6 0%, #e1f2e8 100%);
-      position: relative;
-      display: grid;
-      place-items: center;
-    }
-
-    .compass-n {
-      position: absolute;
-      top: 6px;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--text-dark);
-    }
-
-    .qibla-needle {
-      width: 4px;
-      height: 58px;
-      background: linear-gradient(to top, #94a3b8 45%, #136f47 45%);
-      border-radius: 4px;
-      transform-origin: center center;
-      transition: transform 0.25s ease;
-      position: relative;
-    }
-
-    .qibla-kaaba {
-      position: absolute;
-      top: -12px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 14px;
-    }
-
-    /* Mosque Finder Styles */
-    .mosque-toolbar {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .gps-btn {
-      flex: 1;
-      background: #e3f3ea;
-      color: var(--emerald);
-      border: 1px solid #bfe0ce;
-      padding: 10px;
-      border-radius: 11px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .add-mosque-btn {
-      background: var(--emerald);
-      color: #ffffff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 11px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .form-box {
-      background: #ffffff;
-      border: 1px solid #cfe3d7;
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-
-    .form-box input {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #d5e6dc;
-      border-radius: 10px;
-      margin-bottom: 9px;
-      font-size: 13px;
-      background: #f9fcfa;
-      outline: none;
-    }
-
-    .two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .chips-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .facility-chip {
-      font-size: 11px;
-      background: #f0f7f3;
-      border: 1px solid #cfe3d7;
-      padding: 5px 9px;
-      border-radius: 20px;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .facility-chip input {
-      width: auto;
-      margin: 0 4px 0 0;
-    }
-
-    .masjid-card {
-      background: #ffffff;
-      border: 1px solid #dcebe2;
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 11px;
-    }
-
-    .masjid-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .masjid-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--text-dark);
-    }
-
-    .dist-badge {
-      background: #e3f3ea;
-      color: var(--emerald);
-      font-size: 10px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 20px;
-      white-space: nowrap;
-    }
-
-    .masjid-loc {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-
-    .tags-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 8px;
-    }
-
-    .mini-tag {
-      background: #f3f7f5;
-      color: #374151;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 6px;
-    }
-
-    .masjid-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid #edf4f0;
-      gap: 8px;
-    }
-
-    .dir-btn {
-      background: var(--emerald);
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 12px;
-      border-radius: 9px;
-      display: inline-block;
-    }
-
-    .report-btn {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      color: #475569;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 8px 12px;
-      border-radius: 9px;
-      cursor: pointer;
-    }
-
-    /* More Hub Grid */
-    .more-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    .more-card {
-      background: #ffffff;
-      border: 1px solid #dcebe2;
-      border-radius: 14px;
-      padding: 13px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-    }
-
-    .more-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: #e8f5ee;
-      color: var(--emerald);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      font-size: 16px;
-    }
-
-    .more-info strong {
-      display: block;
-      font-size: 13px;
-      color: var(--text-dark);
-    }
-
-    .more-info span {
-      display: block;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 1px;
-    }
-
-    /* Fixed Bottom Bar + Circular Option Wrap */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      width: 100%;
-      max-width: 440px;
-      height: 76px;
-      background: var(--nav-bg);
-      border-top-left-radius: 18px;
-      border-top-right-radius: 18px;
-      z-index: 30;
-      overflow: hidden;
-      touch-action: none;
-      cursor: grab;
-      user-select: none;
-    }
-
-    .bottom-nav:active {
-      cursor: grabbing;
-    }
-
-    .nav-track {
-      position: relative;
-      width: 100%;
-      height: 100%;
-    }
-
-    .nav-btn {
-      position: absolute;
-      top: 10px;
-      left: 0;
-      width: 74px;
-      background: transparent;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      color: #cbd5e1;
-      will-change: transform;
-    }
-
-    .nav-pill {
-      width: 100%;
-      height: 38px;
-      background: var(--emerald-pill);
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-    }
-
-    .nav-pill svg {
-      width: 19px;
-      height: 19px;
-      stroke: var(--gold);
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .nav-btn span {
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .nav-btn.active .nav-pill {
-      background: var(--emerald-pill-active);
-      box-shadow: 0 0 0 1.5px var(--gold);
-    }
-
-    .nav-btn.active span {
-      color: #ffffff;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -879,12 +47,17 @@
         </div>
       </div>
 
+      <div id="homeLastReadBanner" class="last-read-banner hidden" onclick="resumeLastRead()">
+        <span id="homeLastReadLabel">Continue Reading Quran</span>
+        <span>Resume →</span>
+      </div>
+
       <div class="card">
         <div class="card-header">
-          <span class="card-tag">WORLDWIDE MOSQUE FINDER</span>
+          <span class="card-tag">MOSQUE FINDER</span>
         </div>
         <div class="card-title">Find Your Nearest Masjid</div>
-        <p class="card-desc">Search nearby masjids anywhere in India or worldwide, or add your local masjid.</p>
+        <p class="card-desc">Search nearby masjids by city, area, or PIN code.</p>
         <div class="search-row">
           <input type="text" id="homeSearchBox" placeholder="City, area, postal code..." />
           <button class="primary-btn" onclick="goSearch()">Search →</button>
@@ -893,11 +66,15 @@
 
       <div class="section-title">Quick Access</div>
       <div class="quick-grid">
-        <div class="quick-item" onclick="showScreen('prayer')">
-          <div class="quick-icon">🧭</div>
-          <span>Qibla</span>
+        <div class="quick-item" onclick="showScreen('quran')">
+          <div class="quick-icon">📖</div>
+          <span>Quran</span>
         </div>
-        <div class="quick-item" onclick="openMoreFeature('Digital Tasbeeh')">
+        <div class="quick-item" onclick="showScreen('mosques')">
+          <div class="quick-icon">🕌</div>
+          <span>Mosques</span>
+        </div>
+        <div class="quick-item" onclick="openTasbeehScreen()">
           <div class="quick-icon">📿</div>
           <span>Tasbeeh</span>
         </div>
@@ -905,27 +82,26 @@
           <div class="quick-icon">🤲</div>
           <span>Duas</span>
         </div>
-        <div class="quick-item" onclick="openHadithScreen()">
-          <div class="quick-icon">📚</div>
-          <span>Hadith</span>
-        </div>
       </div>
 
       <div class="card">
         <div class="card-header">
           <span class="card-tag">DAILY QURAN VERSE</span>
-          <span class="quote-ref">Surah Ash-Sharh 94:5</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="quote-ref" id="dailyVerseRef">Surah Ash-Sharh 94:6</span>
+            <button class="secondary-btn" onclick="cycleDailyHighlights()">Next</button>
+          </div>
         </div>
-        <div class="arabic-text">فَإِنَّ مَعَ الْعُسْرِ يُسْرًا</div>
-        <p class="quote-text">"Indeed, with hardship comes ease."</p>
+        <div class="arabic-text" id="dailyVerseArabic">إِنَّ مَعَ الْعُسْرِ يُسْرًا</div>
+        <p class="quote-text" id="dailyVerseText">For indeed, with hardship [will be] ease.</p>
       </div>
 
       <div class="card">
         <div class="card-header">
           <span class="card-tag">DAILY HADITH</span>
-          <span class="quote-ref">Sahih al-Bukhari</span>
+          <span class="quote-ref" id="dailyHadithRef">Sahih al-Bukhari</span>
         </div>
-        <p class="quote-text">"The best among you are those who have the best manners and character."</p>
+        <p class="quote-text" id="dailyHadithText">"Actions are judged by intentions, and every person will get what they intended."</p>
       </div>
     </main>
 
@@ -1092,9 +268,9 @@
             <div class="more-icon">📚</div>
             <div class="more-info"><strong>Hadith Books</strong><span>Bukhari, Muslim & more</span></div>
           </div>
-          <div class="more-card" onclick="openMoreFeature('Digital Tasbeeh')">
+          <div class="more-card" onclick="openTasbeehScreen()">
             <div class="more-icon">📿</div>
-            <div class="more-info"><strong>Digital Tasbeeh</strong><span>Zikr counter & goals</span></div>
+            <div class="more-info"><strong>Digital Tasbeeh</strong><span>Zikr counter & sets</span></div>
           </div>
           <div class="more-card" onclick="showScreen('prayer')">
             <div class="more-icon">🧭</div>
@@ -1175,40 +351,147 @@
 
         <div id="hadithListContainer"></div>
       </div>
+
+      <!-- DIGITAL TASBEEH VIEW -->
+      <div id="tasbeehSubScreen" class="hidden">
+        <div class="quran-top-bar">
+          <button class="secondary-btn" onclick="backToMoreHub()">← Back</button>
+          <div class="section-title" style="margin:0;">Digital Tasbeeh</div>
+          <button class="report-btn" onclick="resetTasbeeh()">Reset</button>
+        </div>
+
+        <p class="tasbeeh-subtitle">Tap the beads or button to count your dhikr. Free, no sign-up.</p>
+
+        <!-- Active Dhikr Header Card -->
+        <div class="tasbeeh-active-header">
+          <div class="tasbeeh-active-left">
+            <div class="tasbeeh-badge-icon">✳</div>
+            <div>
+              <div class="tasbeeh-active-name" id="tbActiveTitle">SubhanAllah</div>
+              <div class="tasbeeh-active-sub" id="tbActiveMeaning">Glory be to Allah</div>
+            </div>
+          </div>
+          <button class="tasbeeh-read-btn" id="tbReadBtn" onclick="toggleTasbeehRead()">📖 Read ▾</button>
+        </div>
+
+        <!-- Expandable Read Details -->
+        <div class="tasbeeh-read-panel hidden" id="tbReadPanel">
+          <div class="arabic-text" id="tbReadArabic" style="font-size:21px; margin:0 0 6px;">سُبْحَانَ اللَّهِ</div>
+          <div class="translit-text" id="tbReadTranslit">SubhanAllah</div>
+          <div class="quote-text" id="tbReadMeaning" style="margin-bottom:4px;">Glory be to Allah</div>
+          <div class="quote-ref" id="tbReadRef">Sahih Muslim 597</div>
+        </div>
+
+        <!-- Quick Status Pills -->
+        <div class="tasbeeh-status-row">
+          <button class="tasbeeh-meta-pill" id="tbContextPill" onclick="cycleTasbeehContext()">🌙 After Salah</button>
+          <button class="tasbeeh-meta-pill" id="tbSoundPill" onclick="toggleTasbeehSound()">🔊 Sound on</button>
+          <span class="tasbeeh-streak-pill" id="tbStreakPill">☀ Streak · 1 day</span>
+        </div>
+
+        <!-- Circular Tasbeeh Bead Ring -->
+        <div class="tasbeeh-ring-wrap">
+          <div class="tasbeeh-ring-stage" id="tbBeadRing" onclick="incrementTasbeeh()">
+            <div class="tasbeeh-center-dial">
+              <div class="tasbeeh-count-num" id="tbCountDisplay">0</div>
+              <div class="tasbeeh-of-target" id="tbTargetDisplay">of 33</div>
+              <div class="tasbeeh-set-info" id="tbSetDisplay">Single Dhikr</div>
+              <div class="tasbeeh-dial-arabic" id="tbDialArabic">سُبْحَانَ اللَّهِ</div>
+              <div class="tasbeeh-dial-label" id="tbDialLabel">SubhanAllah</div>
+            </div>
+          </div>
+          <div class="tasbeeh-tassel">
+            <div class="tasbeeh-tassel-cap"></div>
+            <div class="tasbeeh-tassel-fringe"></div>
+          </div>
+        </div>
+
+        <!-- Primary Tap Button & Benefit Note -->
+        <div class="tasbeeh-cta-wrap">
+          <button class="tasbeeh-tap-btn" onclick="incrementTasbeeh()">◉ Tap to count</button>
+        </div>
+        <p class="tasbeeh-benefit-note" id="tbBenefitNote">A tree is planted for you in Jannah · Ibn Majah 3807</p>
+
+        <!-- Choose Dhikr Section -->
+        <div class="card tasbeeh-picker-card">
+          <div class="tasbeeh-picker-top">
+            <div class="card-title" style="font-size:16px; margin:0;">Choose dhikr</div>
+            <button class="secondary-btn" onclick="toggleCustomDhikrForm()">+ Add your own dhikr</button>
+          </div>
+
+          <div class="search-row" style="margin-bottom:10px;">
+            <input
+              type="text"
+              id="tbSearchInput"
+              placeholder="Search SubhanAllah, istighfar, salawat..."
+              oninput="renderTasbeehLibrary()"
+            />
+          </div>
+
+          <div class="filter-pills" id="tbCategoryPills">
+            <button class="pill-btn active" data-tbcat="All" onclick="setTasbeehCategory('All')">All</button>
+            <button class="pill-btn" data-tbcat="Sets" onclick="setTasbeehCategory('Sets')">Sets</button>
+            <button class="pill-btn" data-tbcat="After Salah" onclick="setTasbeehCategory('After Salah')">After Salah</button>
+            <button class="pill-btn" data-tbcat="Morning & Evening" onclick="setTasbeehCategory('Morning & Evening')">Morning & Evening</button>
+            <button class="pill-btn" data-tbcat="Before Sleep" onclick="setTasbeehCategory('Before Sleep')">Before Sleep</button>
+            <button class="pill-btn" data-tbcat="General" onclick="setTasbeehCategory('General')">General</button>
+            <button class="pill-btn" data-tbcat="Duas" onclick="setTasbeehCategory('Duas')">Duas</button>
+            <button class="pill-btn" data-tbcat="99 Names" onclick="setTasbeehCategory('99 Names')">99 Names</button>
+            <button class="pill-btn" data-tbcat="My Dhikr" onclick="setTasbeehCategory('My Dhikr')">My Dhikr</button>
+          </div>
+
+          <!-- Custom Dhikr Form -->
+          <form id="tbCustomForm" class="form-box hidden" style="margin-bottom:12px;" onsubmit="saveCustomDhikr(event)">
+            <div class="card-title" style="font-size:14px; margin-bottom:8px;">+ Add your own dhikr</div>
+            <input type="text" id="tbCustomTitle" placeholder="Dhikr title (e.g. Ya Hayyu Ya Qayyum) *" required />
+            <input type="text" id="tbCustomArabic" placeholder="Arabic text (optional)" />
+            <div class="two-col">
+              <input type="text" id="tbCustomMeaning" placeholder="Meaning / Translation" />
+              <input type="number" id="tbCustomGoal" placeholder="Target (e.g. 33)" min="1" value="33" />
+            </div>
+            <div class="two-col">
+              <button type="submit" class="primary-btn">Save & Select</button>
+              <button type="button" class="report-btn" onclick="toggleCustomDhikrForm(false)">Cancel</button>
+            </div>
+          </form>
+
+          <div id="tasbeehLibraryList"></div>
+        </div>
+      </div>
     </main>
 
     <!-- FIXED BOTTOM BAR -->
     <nav class="bottom-nav" id="bottomNavBar">
       <div class="nav-track" id="navTrack">
-        <button class="nav-btn active" data-s="home" onclick="handleNavClick('home')">
+        <button class="nav-btn active" data-s="home" onclick="handleNavClick('home', this)">
           <div class="nav-pill">
             <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
           </div>
           <span>Home</span>
         </button>
 
-        <button class="nav-btn" data-s="quran" onclick="handleNavClick('quran')">
+        <button class="nav-btn" data-s="quran" onclick="handleNavClick('quran', this)">
           <div class="nav-pill">
             <svg viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2V4z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8V4z"/></svg>
           </div>
           <span>Quran</span>
         </button>
 
-        <button class="nav-btn" data-s="mosques" onclick="handleNavClick('mosques')">
+        <button class="nav-btn" data-s="mosques" onclick="handleNavClick('mosques', this)">
           <div class="nav-pill">
             <svg viewBox="0 0 24 24"><path d="M12 21s-6-5.33-6-11a6 6 0 1 1 12 0c0 5.67-6 11-6 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
           </div>
           <span>Mosques</span>
         </button>
 
-        <button class="nav-btn" data-s="prayer" onclick="handleNavClick('prayer')">
+        <button class="nav-btn" data-s="prayer" onclick="handleNavClick('prayer', this)">
           <div class="nav-pill">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
           </div>
           <span>Prayer</span>
         </button>
 
-        <button class="nav-btn" data-s="more" onclick="handleNavClick('more')">
+        <button class="nav-btn" data-s="more" onclick="handleNavClick('more', this)">
           <div class="nav-pill">
             <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           </div>
@@ -1218,169 +501,6 @@
     </nav>
   </div>
 
-  <script>
-    var navWasDragged = false;
-
-    function handleNavClick(name) {
-      if (navWasDragged) {
-        navWasDragged = false;
-        return;
-      }
-      if (typeof showScreen === "function") {
-        showScreen(name);
-      }
-    }
-
-    function initCircularNavOptions() {
-      var nav = document.getElementById("bottomNavBar");
-      var track = document.getElementById("navTrack");
-      if (!nav || !track) return;
-
-      nav.style.touchAction = "none";
-
-      var buttons = Array.from(track.querySelectorAll(".nav-btn"));
-      var count = buttons.length;
-      if (count === 0) return;
-
-      var animFrame = null;
-      var offsetX = 0;
-
-      function getLayout() {
-        var barWidth = nav.clientWidth || nav.getBoundingClientRect().width || window.innerWidth || 440;
-        var sidePad = 8;
-        var usable = Math.max(200, barWidth - sidePad * 2);
-        var step = usable / count;
-        var itemWidth = Math.max(54, Math.min(76, Math.floor(step - 6)));
-        var slotOffset = (step - itemWidth) / 2;
-        var totalCycle = step * count;
-        return {
-          sidePad: sidePad,
-          step: step,
-          itemWidth: itemWidth,
-          slotOffset: slotOffset,
-          totalCycle: totalCycle
-        };
-      }
-
-      function modPos(val, m) {
-        return ((val % m) + m) % m;
-      }
-
-      function renderPositions() {
-        var lay = getLayout();
-        for (var i = 0; i < count; i++) {
-          var pos = modPos(i * lay.step + offsetX, lay.totalCycle);
-          var x = lay.sidePad + pos + lay.slotOffset;
-          buttons[i].style.display = "flex";
-          buttons[i].style.visibility = "visible";
-          buttons[i].style.opacity = "1";
-          buttons[i].style.width = lay.itemWidth + "px";
-          buttons[i].style.transform = "translate3d(" + x.toFixed(2) + "px, 0, 0)";
-        }
-      }
-
-      function settleBack(lastDx) {
-        if (animFrame) cancelAnimationFrame(animFrame);
-        var lay = getLayout();
-        var cycle = lay.totalCycle;
-        var startVal = offsetX;
-        var targetVal = 0;
-
-        if (Math.abs(lastDx) > 25) {
-          targetVal = lastDx < 0 ? -cycle : cycle;
-          if (Math.abs(offsetX) > cycle * 0.6) {
-            targetVal = Math.round(offsetX / cycle) * cycle;
-          }
-        }
-
-        var distance = targetVal - startVal;
-        var duration = 380;
-        var startTime = null;
-
-        function animate(now) {
-          if (!startTime) startTime = now;
-          var t = Math.min(1, (now - startTime) / duration);
-          var ease = 1 - Math.pow(1 - t, 3);
-          offsetX = startVal + distance * ease;
-          renderPositions();
-          if (t < 1) {
-            animFrame = requestAnimationFrame(animate);
-          } else {
-            offsetX = 0;
-            renderPositions();
-            animFrame = null;
-          }
-        }
-
-        animFrame = requestAnimationFrame(animate);
-      }
-
-      var isDown = false;
-      var startX = 0;
-      var startOffset = 0;
-      var dx = 0;
-
-      function extractX(e) {
-        if (e.touches && e.touches.length > 0) return e.touches[0].clientX;
-        if (e.changedTouches && e.changedTouches.length > 0) return e.changedTouches[0].clientX;
-        return typeof e.clientX === "number" ? e.clientX : 0;
-      }
-
-      function startDrag(e) {
-        if (animFrame) cancelAnimationFrame(animFrame);
-        isDown = true;
-        navWasDragged = false;
-        startX = extractX(e);
-        startOffset = offsetX;
-        dx = 0;
-      }
-
-      function moveDrag(e) {
-        if (!isDown) return;
-        dx = extractX(e) - startX;
-        if (Math.abs(dx) > 8) {
-          navWasDragged = true;
-          if (e.cancelable) e.preventDefault();
-        }
-        offsetX = startOffset + dx;
-        renderPositions();
-      }
-
-      function endDrag() {
-        if (!isDown) return;
-        isDown = false;
-        var dragged = navWasDragged;
-        settleBack(dragged ? dx : 0);
-        setTimeout(function () {
-          navWasDragged = false;
-        }, 50);
-      }
-
-      nav.addEventListener("touchstart", startDrag, { passive: true });
-      window.addEventListener("touchmove", moveDrag, { passive: false });
-      window.addEventListener("touchend", endDrag, { passive: true });
-      window.addEventListener("touchcancel", endDrag, { passive: true });
-
-      nav.addEventListener("mousedown", function (e) {
-        if (e.button !== 0) return;
-        startDrag(e);
-      });
-      window.addEventListener("mousemove", function (e) {
-        if (!isDown) return;
-        moveDrag(e);
-      });
-      window.addEventListener("mouseup", function () {
-        if (!isDown) return;
-        endDrag();
-      });
-
-      window.addEventListener("resize", renderPositions);
-      window.addEventListener("orientationchange", renderPositions);
-      renderPositions();
-    }
-
-    initCircularNavOptions();
-  </script>
   <script src="app.js"></script>
 </body>
 </html>
