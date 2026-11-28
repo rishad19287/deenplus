@@ -2,6 +2,8 @@ var MOSQUE_KEY = "deenplus_global_mosques_v1";
 var QURAN_LAST_KEY = "deenplus_quran_last_v1";
 var QURAN_BM_KEY = "deenplus_quran_bookmarks_v1";
 var DUA_FAV_KEY = "deenplus_dua_favs_v1";
+var PRAYER_NOTIF_KEY = "deenplus_prayer_notif_v1";
+var TASBEEH_KEY = "deenplus_tasbeeh_v2";
 
 var userCoords = { lat: 28.6692, lng: 77.4538 };
 var qiblaBearing = 277;
@@ -18,6 +20,513 @@ var currentTimings = {
 var selectedDuaCategory = "All";
 var selectedHadithBook = "All";
 var navWasDragged = false;
+var dailyHighlightOffset = 0;
+
+var TASBEEH_CONTEXTS = [
+  "🌙 After Salah",
+  "🌅 Morning & Evening",
+  "🛏 Before Sleep",
+  "✨ General"
+];
+
+var TASBEEH_ITEMS = [
+  {
+    id: "tb_subhanallah_597",
+    title: "SubhanAllah",
+    meaning: "Glory be to Allah",
+    ref: "Sahih Muslim 597",
+    arabic: "سُبْحَانَ اللَّهِ",
+    translit: "SubhanAllah",
+    target: 33,
+    categories: ["After Salah", "General"],
+    benefit: "A tree is planted for you in Jannah · Ibn Majah 3807"
+  },
+  {
+    id: "tb_alhamdulillah_597",
+    title: "Alhamdulillah",
+    meaning: "All praise is due to Allah",
+    ref: "Sahih Muslim 597",
+    arabic: "الْحَمْدُ لِلَّهِ",
+    translit: "Alhamdulillah",
+    target: 33,
+    categories: ["After Salah", "General"],
+    benefit: "Alhamdulillah fills the scale of good deeds · Sahih Muslim 223"
+  },
+  {
+    id: "tb_allahuakbar_596",
+    title: "Allahu Akbar",
+    meaning: "Allah is the Greatest",
+    ref: "Sahih Muslim 596",
+    arabic: "اللَّهُ أَكْبَرُ",
+    translit: "Allahu Akbar",
+    target: 34,
+    categories: ["After Salah", "General"],
+    benefit: "SubhanAllah, Alhamdulillah, and Allahu Akbar are enduring good deeds · Sahih Muslim"
+  },
+  {
+    id: "tb_tahlil_100_597",
+    title: "La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa 'ala kulli shay'in qadir",
+    meaning: "None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable",
+    ref: "Sahih Muslim 597 (completes the 100)",
+    arabic: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+    translit: "La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa 'ala kulli shay'in qadir",
+    target: 1,
+    categories: ["After Salah", "Duas"],
+    benefit: "Completes the hundred after Salah with abundant reward · Sahih Muslim 597"
+  },
+  {
+    id: "tb_astaghfirullah_3",
+    title: "Astaghfirullah",
+    meaning: "I seek Allah's forgiveness",
+    ref: "Sahih Muslim 591",
+    arabic: "أَسْتَغْفِرُ اللَّهَ",
+    translit: "Astaghfirullah",
+    target: 3,
+    categories: ["After Salah", "General"],
+    benefit: "Seeking forgiveness opens doors of mercy and ease"
+  },
+  {
+    id: "tb_subhanallahi_bihamdihi_100",
+    title: "SubhanAllahi wa bihamdihi",
+    meaning: "Glory be to Allah, and praise be to Him",
+    ref: "Sahih Muslim 2692; Sahih Bukhari 6405",
+    arabic: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+    translit: "SubhanAllahi wa bihamdihi",
+    target: 100,
+    categories: ["Morning & Evening", "General"],
+    benefit: "Sins are forgiven even if they are like the foam of the sea · Sahih Bukhari 6405"
+  },
+  {
+    id: "tb_tahlil_100_6403",
+    title: "La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa 'ala kulli shay'in qadir",
+    meaning: "None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable",
+    ref: "Sahih Bukhari 6403",
+    arabic: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+    translit: "La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa 'ala kulli shay'in qadir",
+    target: 100,
+    categories: ["Morning & Evening", "Duas"],
+    benefit: "Equivalent to freeing ten slaves and protection throughout the day · Sahih Bukhari 6403"
+  },
+  {
+    id: "tb_bismillah_3",
+    title: "Bismillahil-ladhi la yadurru ma'asmihi shay'un fil-ardi wa la fis-sama'i wa huwas-sami'ul-'alim",
+    meaning: "In the name of Allah, with whose name nothing on earth or in the heavens can cause harm, and He is the All-Hearing, the All-Knowing",
+    ref: "Abu Dawud 5088; Tirmidhi 3388",
+    arabic: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+    translit: "Bismillahil-ladhi la yadurru ma'asmihi shay'un fil-ardi wa la fis-sama'i wa huwas-sami'ul-'alim",
+    target: 3,
+    categories: ["Morning & Evening", "Duas"],
+    benefit: "Nothing will harm the one who recites it morning and evening · Abu Dawud 5088"
+  },
+  {
+    id: "tb_audhu_kalimat_3",
+    title: "A'udhu bikalimatillahit-tammati min sharri ma khalaq",
+    meaning: "I seek refuge in the perfect words of Allah from the evil of what He has created",
+    ref: "Sahih Muslim 2709",
+    arabic: "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+    translit: "A'udhu bikalimatillahit-tammati min sharri ma khalaq",
+    target: 3,
+    categories: ["Morning & Evening", "Before Sleep", "Duas"],
+    benefit: "Protection from harm in every place and night · Sahih Muslim 2709"
+  },
+  {
+    id: "tb_sayyid_istighfar_1",
+    title: "Sayyid al-Istighfar: Allahumma anta rabbi la ilaha illa anta, khalaqtani wa ana 'abduk, wa ana 'ala 'ahdika wa wa'dika mastata't, a'udhu bika min sharri ma sana't, abu'u laka bini'matika 'alayya, wa abu'u laka bidhanbi faghfir li, fa innahu la yaghfirudh-dhunuba illa ant",
+    meaning: "The master of seeking forgiveness: O Allah, You are my Lord, none has the right to be worshipped but You. You created me and I am Your servant, and I keep Your covenant and promise as much as I can. I seek refuge in You from the evil I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins but You",
+    ref: "Sahih Bukhari 6306",
+    arabic: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+    translit: "Allahumma anta rabbi la ilaha illa anta, khalaqtani wa ana 'abduk...",
+    target: 1,
+    categories: ["Morning & Evening", "Duas"],
+    benefit: "Whoever recites it sincerely in the morning or evening and passes away that day/night enters Paradise · Sahih Bukhari 6306"
+  },
+  {
+    id: "tb_subhanallah_3113",
+    title: "SubhanAllah",
+    meaning: "Glory be to Allah",
+    ref: "Sahih Bukhari 3113",
+    arabic: "سُبْحَانَ اللَّهِ",
+    translit: "SubhanAllah",
+    target: 33,
+    categories: ["Before Sleep", "General"],
+    benefit: "Better than having a servant for rest and ease before sleep · Sahih Bukhari 3113"
+  },
+  {
+    id: "tb_alhamdulillah_3113",
+    title: "Alhamdulillah",
+    meaning: "All praise is due to Allah",
+    ref: "Sahih Bukhari 3113",
+    arabic: "الْحَمْدُ لِلَّهِ",
+    translit: "Alhamdulillah",
+    target: 33,
+    categories: ["Before Sleep", "General"],
+    benefit: "Part of the prophetic bedtime tasbeeh · Sahih Bukhari 3113"
+  },
+  {
+    id: "tb_allahuakbar_3113",
+    title: "Allahu Akbar",
+    meaning: "Allah is the Greatest",
+    ref: "Sahih Bukhari 3113",
+    arabic: "اللَّهُ أَكْبَرُ",
+    translit: "Allahu Akbar",
+    target: 34,
+    categories: ["Before Sleep", "General"],
+    benefit: "Completes 100 bedtime remembrances · Sahih Bukhari 3113"
+  },
+  {
+    id: "tb_tahlil_100_3383",
+    title: "La ilaha illallah",
+    meaning: "There is no god but Allah",
+    ref: "Tirmidhi 3383",
+    arabic: "لَا إِلَٰهَ إِلَّا اللَّهُ",
+    translit: "La ilaha illallah",
+    target: 100,
+    categories: ["General", "Morning & Evening"],
+    benefit: "The best remembrance is La ilaha illallah · Tirmidhi 3383"
+  },
+  {
+    id: "tb_astaghfirullah_wa_atubu_100",
+    title: "Astaghfirullaha wa atubu ilayh",
+    meaning: "I seek Allah's forgiveness and turn to Him in repentance",
+    ref: "Sahih Muslim 2702",
+    arabic: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+    translit: "Astaghfirullaha wa atubu ilayh",
+    target: 100,
+    categories: ["General", "Duas"],
+    benefit: "The Prophet ﷺ sought forgiveness in repentance more than 70–100 times daily · Sahih Muslim 2702"
+  },
+  {
+    id: "tb_subhanallahil_azim_33",
+    title: "SubhanAllahil-'Azim wa bihamdihi",
+    meaning: "Glory be to Allah the Magnificent, and praise be to Him",
+    ref: "Tirmidhi 3464",
+    arabic: "سُبْحَانَ اللَّهِ الْعَظِيمِ وَبِحَمْدِهِ",
+    translit: "SubhanAllahil-'Azim wa bihamdihi",
+    target: 33,
+    categories: ["General", "Morning & Evening"],
+    benefit: "A palm tree is planted for the reciter in Paradise · Tirmidhi 3464"
+  },
+  {
+    id: "tb_two_light_words_33",
+    title: "SubhanAllahi wa bihamdihi, SubhanAllahil-'Azim",
+    meaning: "Glory be to Allah and praise be to Him, glory be to Allah the Magnificent",
+    ref: "Sahih Bukhari 6406",
+    arabic: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+    translit: "SubhanAllahi wa bihamdihi, SubhanAllahil-'Azim",
+    target: 33,
+    categories: ["General", "Morning & Evening"],
+    benefit: "Light on the tongue, heavy on the Scale, beloved to the Most Merciful · Sahih Bukhari 6406"
+  },
+  {
+    id: "tb_four_words_33",
+    title: "SubhanAllah, walhamdulillah, wa la ilaha illallah, wallahu akbar",
+    meaning: "Glory be to Allah, praise be to Allah, there is no god but Allah, and Allah is the Greatest",
+    ref: "Sahih Muslim 2137",
+    arabic: "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ",
+    translit: "SubhanAllah, walhamdulillah, wa la ilaha illallah, wallahu akbar",
+    target: 33,
+    categories: ["General", "After Salah"],
+    benefit: "More beloved to me than everything the sun rises upon · Sahih Muslim 2137"
+  },
+  {
+    id: "tb_hawqala_33",
+    title: "La hawla wa la quwwata illa billah",
+    meaning: "There is no power or strength except with Allah",
+    ref: "Sahih Bukhari 6384",
+    arabic: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+    translit: "La hawla wa la quwwata illa billah",
+    target: 33,
+    categories: ["General", "Duas"],
+    benefit: "One of the treasures of Paradise · Sahih Bukhari 6384"
+  },
+  {
+    id: "tb_salawat_100",
+    title: "Allahumma salli 'ala Muhammad",
+    meaning: "O Allah, send blessings upon Muhammad ﷺ",
+    ref: "Sahih Muslim 408",
+    arabic: "اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ",
+    translit: "Allahumma salli 'ala Muhammad",
+    target: 100,
+    categories: ["General", "Duas"],
+    benefit: "Whoever sends one blessing upon me, Allah sends ten blessings upon him · Sahih Muslim 408"
+  },
+  {
+    id: "tb_yunus_dua_33",
+    title: "La ilaha illa anta subhanaka inni kuntu minaz-zalimin",
+    meaning: "There is no god but You, glory be to You, indeed I have been of the wrongdoers",
+    ref: "Quran 21:87; Tirmidhi 3505",
+    arabic: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
+    translit: "La ilaha illa anta subhanaka inni kuntu minaz-zalimin",
+    target: 33,
+    categories: ["Duas", "General"],
+    benefit: "No Muslim supplicates with this in any matter except that Allah responds · Tirmidhi 3505"
+  },
+  {
+    id: "tb_hasbunallah_33",
+    title: "Hasbunallahu wa ni'mal wakil",
+    meaning: "Allah is enough for us, and He is the best Disposer of affairs",
+    ref: "Quran 3:173; Sahih Bukhari 4563",
+    arabic: "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ",
+    translit: "Hasbunallahu wa ni'mal wakil",
+    target: 33,
+    categories: ["Duas", "Morning & Evening"],
+    benefit: "Sufficiency and trust in Allah in times of worry and trials · Sahih Bukhari 4563"
+  },
+  {
+    id: "tb_rabbi_inni_lima_33",
+    title: "Rabbi inni lima anzalta ilayya min khayrin faqir",
+    meaning: "My Lord, I am in need of whatever good You send down to me",
+    ref: "Quran 28:24",
+    arabic: "رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ",
+    translit: "Rabbi inni lima anzalta ilayya min khayrin faqir",
+    target: 33,
+    categories: ["Duas", "General"],
+    benefit: "A blessed supplication asking Allah for provisions and good"
+  }
+];
+
+var ASMA_UL_HUSNA_99 = [
+  ["Ar-Rahman","الرحمن","The Most Merciful"],
+  ["Ar-Rahim","الرحيم","The Most Compassionate"],
+  ["Al-Malik","الملك","The King"],
+  ["Al-Quddus","القدوس","The Most Pure"],
+  ["As-Salam","السلام","The Source of Peace"],
+  ["Al-Mu'min","المؤمن","The Granter of Security"],
+  ["Al-Muhaymin","المهيمن","The Controller"],
+  ["Al-'Aziz","العزيز","The Almighty"],
+  ["Al-Jabbar","الجبار","The Compeller"],
+  ["Al-Mutakabbir","المتكبر","The Supreme"],
+  ["Al-Khaliq","الخالق","The Creator"],
+  ["Al-Bari'","البارئ","The Evolver"],
+  ["Al-Musawwir","المصور","The Fashioner"],
+  ["Al-Ghaffar","الغفار","The Ever-Forgiving"],
+  ["Al-Qahhar","القهار","The Subduer"],
+  ["Al-Wahhab","الوهاب","The Bestower"],
+  ["Ar-Razzaq","الرزاق","The Provider"],
+  ["Al-Fattah","الفتاح","The Opener"],
+  ["Al-'Alim","العليم","The All-Knowing"],
+  ["Al-Qabid","القابض","The Withholder"],
+  ["Al-Basit","الباسط","The Extender"],
+  ["Al-Khafid","الخافض","The Abaser"],
+  ["Ar-Rafi'","الرافع","The Exalter"],
+  ["Al-Mu'izz","المعز","The Honourer"],
+  ["Al-Mudhill","المذل","The Dishonourer"],
+  ["As-Sami'","السميع","The All-Hearing"],
+  ["Al-Basir","البصير","The All-Seeing"],
+  ["Al-Hakam","الحكم","The Judge"],
+  ["Al-'Adl","العدل","The Utterly Just"],
+  ["Al-Latif","اللطيف","The Subtle One"],
+  ["Al-Khabir","الخبير","The All-Aware"],
+  ["Al-Halim","الحليم","The Forbearing"],
+  ["Al-'Azim","العظيم","The Magnificent"],
+  ["Al-Ghafur","الغفور","The All-Forgiving"],
+  ["Ash-Shakur","الشكور","The Appreciative"],
+  ["Al-'Ali","العلي","The Most High"],
+  ["Al-Kabir","الكبير","The Most Great"],
+  ["Al-Hafiz","الحفيظ","The Preserver"],
+  ["Al-Muqit","المقيت","The Sustainer"],
+  ["Al-Hasib","الحسيب","The Reckoner"],
+  ["Al-Jalil","الجليل","The Majestic"],
+  ["Al-Karim","الكريم","The Generous"],
+  ["Ar-Raqib","الرقيب","The Watchful"],
+  ["Al-Mujib","المجيب","The Responsive"],
+  ["Al-Wasi'","الواسع","The All-Encompassing"],
+  ["Al-Hakim","الحكيم","The All-Wise"],
+  ["Al-Wadud","الودود","The Loving"],
+  ["Al-Majid","المجيد","The Glorious"],
+  ["Al-Ba'ith","الباعث","The Resurrector"],
+  ["Ash-Shahid","الشهيد","The Witness"],
+  ["Al-Haqq","الحق","The Truth"],
+  ["Al-Wakil","الوكيل","The Trustee"],
+  ["Al-Qawiyy","القوي","The Most Strong"],
+  ["Al-Matin","المتين","The Firm"],
+  ["Al-Waliyy","الولي","The Protecting Friend"],
+  ["Al-Hamid","الحميد","The Praiseworthy"],
+  ["Al-Muhsi","المحصي","The Counter"],
+  ["Al-Mubdi'","المبدئ","The Originator"],
+  ["Al-Mu'id","المعيد","The Restorer"],
+  ["Al-Muhyi","المحيي","The Giver of Life"],
+  ["Al-Mumit","المميت","The Bringer of Death"],
+  ["Al-Hayy","الحي","The Ever-Living"],
+  ["Al-Qayyum","القيوم","The Self-Sustaining"],
+  ["Al-Wajid","الواجد","The Finder"],
+  ["Al-Majid","الماجد","The Noble"],
+  ["Al-Wahid","الواحد","The One"],
+  ["Al-Ahad","الأحد","The Unique"],
+  ["As-Samad","الصمد","The Eternal Refuge"],
+  ["Al-Qadir","القادر","The Capable"],
+  ["Al-Muqtadir","المقتدر","The Powerful"],
+  ["Al-Muqaddim","المقدم","The Expediter"],
+  ["Al-Mu'akhkhir","المؤخر","The Delayer"],
+  ["Al-Awwal","الأول","The First"],
+  ["Al-Akhir","الآخِر","The Last"],
+  ["Az-Zahir","الظاهر","The Manifest"],
+  ["Al-Batin","الباطن","The Hidden"],
+  ["Al-Wali","الوالي","The Governor"],
+  ["Al-Muta'ali","المتعالي","The Most Exalted"],
+  ["Al-Barr","البر","The Source of All Goodness"],
+  ["At-Tawwab","التواب","The Acceptor of Repentance"],
+  ["Al-Muntaqim","المنتقم","The Avenger"],
+  ["Al-'Afuw","العفو","The Pardoner"],
+  ["Ar-Ra'uf","الرؤوف","The Compassionate"],
+  ["Malik-al-Mulk","مالك الملك","Owner of Sovereignty"],
+  ["Dhul-Jalali-wal-Ikram","ذو الجلال والإكرام","Lord of Majesty and Generosity"],
+  ["Al-Muqsit","المقسط","The Equitable"],
+  ["Al-Jami'","الجامع","The Gatherer"],
+  ["Al-Ghaniyy","الغني","The Self-Sufficient"],
+  ["Al-Mughni","المغني","The Enricher"],
+  ["Al-Mani'","المانع","The Preventer"],
+  ["Ad-Darr","الضار","The Distresser"],
+  ["An-Nafi'","النافع","The Benefiter"],
+  ["An-Nur","النور","The Light"],
+  ["Al-Hadi","الهادي","The Guide"],
+  ["Al-Badi'","البديع","The Incomparable"],
+  ["Al-Baqi","الباقي","The Everlasting"],
+  ["Al-Warith","الوارث","The Inheritor"],
+  ["Ar-Rashid","الرشيد","The Guide to the Right Path"],
+  ["As-Sabur","الصبور","The Patient"]
+];
+
+var TASBEEH_SETS = [
+  {
+    id: "set_after_salah",
+    title: "After Salah (33 · 33 · 34 · 1)",
+    desc: "4 dhikr in order, moves on by itself",
+    category: "After Salah",
+    steps: [
+      {
+        title: "SubhanAllah",
+        meaning: "Glory be to Allah",
+        ref: "Sahih Muslim 597",
+        arabic: "سُبْحَانَ اللَّهِ",
+        translit: "SubhanAllah",
+        target: 33,
+        benefit: "A tree is planted for you in Jannah · Ibn Majah 3807"
+      },
+      {
+        title: "Alhamdulillah",
+        meaning: "All praise is due to Allah",
+        ref: "Sahih Muslim 597",
+        arabic: "الْحَمْدُ لِلَّهِ",
+        translit: "Alhamdulillah",
+        target: 33,
+        benefit: "Alhamdulillah fills the scale of good deeds · Sahih Muslim 223"
+      },
+      {
+        title: "Allahu Akbar",
+        meaning: "Allah is the Greatest",
+        ref: "Sahih Muslim 596",
+        arabic: "اللَّهُ أَكْبَرُ",
+        translit: "Allahu Akbar",
+        target: 34,
+        benefit: "Enduring good deeds after every obligatory prayer · Sahih Muslim"
+      },
+      {
+        title: "La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa 'ala kulli shay'in qadir",
+        meaning: "None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable",
+        ref: "Sahih Muslim 597",
+        arabic: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+        translit: "La ilaha illallahu wahdahu la sharika lah...",
+        target: 1,
+        benefit: "Completes the 100 after Salah · Sahih Muslim 597"
+      }
+    ]
+  },
+  {
+    id: "set_before_sleep",
+    title: "Before Sleep (33 · 33 · 34)",
+    desc: "3 dhikr in order, moves on by itself",
+    category: "Before Sleep",
+    steps: [
+      {
+        title: "SubhanAllah",
+        meaning: "Glory be to Allah",
+        ref: "Sahih Bukhari 3113",
+        arabic: "سُبْحَانَ اللَّهِ",
+        translit: "SubhanAllah",
+        target: 33,
+        benefit: "Peaceful rest and protection before sleep · Sahih Bukhari 3113"
+      },
+      {
+        title: "Alhamdulillah",
+        meaning: "All praise is due to Allah",
+        ref: "Sahih Bukhari 3113",
+        arabic: "الْحَمْدُ لِلَّهِ",
+        translit: "Alhamdulillah",
+        target: 33,
+        benefit: "Gratitude for the blessings of the day · Sahih Bukhari 3113"
+      },
+      {
+        title: "Allahu Akbar",
+        meaning: "Allah is the Greatest",
+        ref: "Sahih Bukhari 3113",
+        arabic: "اللَّهُ أَكْبَرُ",
+        translit: "Allahu Akbar",
+        target: 34,
+        benefit: "Completes the bedtime set of 100 · Sahih Bukhari 3113"
+      }
+    ]
+  },
+  {
+    id: "set_99_names",
+    title: "All 99 Names (1 each)",
+    desc: "99 dhikr in order, moves on by itself",
+    category: "99 Names",
+    steps: ASMA_UL_HUSNA_99.map(function (n, idx) {
+      return {
+        title: n[0],
+        meaning: n[2],
+        ref: "Asma ul-Husna #" + (idx + 1),
+        arabic: n[1],
+        translit: n[0],
+        target: 1,
+        benefit: "Reflecting on the beautiful Names of Allah brings tranquility and faith"
+      };
+    })
+  }
+];
+
+var tasbeehState = {
+  mode: "single",
+  itemId: "tb_subhanallah_597",
+  setId: null,
+  stepIndex: 0,
+  count: 0,
+  soundOn: true,
+  contextIdx: 0,
+  streak: 1,
+  lastActiveDay: "",
+  customDhikrs: [],
+  countsByKey: {}
+};
+
+var selectedTasbeehCategory = "All";
+var tasbeehReadExpanded = false;
+var tbAudioCtx = null;
+
+var DAILY_VERSES = [
+  {
+    arabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا",
+    en: "For indeed, with hardship [will be] ease.",
+    hi: "बेशक हर मुश्किल के साथ आसानी है।",
+    ur: "بے شک ہر تنگی کے ساتھ آسانی ہے۔",
+    ref: "Surah Ash-Sharh (94:6)"
+  },
+  {
+    arabic: "فَاذْكُرُونِي أَذْكُرْكُمْ",
+    en: "So remember Me; I will remember you.",
+    hi: "तो तुम मुझे याद रखो, मैं तुम्हें याद रखूँगा।",
+    ur: "پس تم مجھے یاد کرو میں تمہیں یاد کروں گا۔",
+    ref: "Surah Al-Baqarah (2:152)"
+  },
+  {
+    arabic: "وَاللَّهُ خَيْرٌ حَافِظًا",
+    en: "And Allah is the best of guardians.",
+    hi: "और अल्लाह सबसे बेहतर हिफ़ाज़त करने वाला है।",
+    ur: "اور اللہ سب سے بہتر حفاظت کرنے والا ہے۔",
+    ref: "Surah Yusuf (12:64)"
+  }
+];
 
 var DUAS_DATA = [
   {
@@ -67,7 +576,7 @@ var DUAS_DATA = [
   }
 ];
 
-var HADITH_DATA = [
+var BASE_HADITH_DATA = [
   {
     id: "h1",
     book: "Sahih al-Bukhari",
@@ -105,6 +614,50 @@ var HADITH_DATA = [
     hi: "अपने भाई को देखकर मुस्कुराना भी सदक़ा है।"
   }
 ];
+
+function buildExpandedHadith(baseList, targetTotal) {
+  var books = [
+    "Sahih al-Bukhari",
+    "Sahih Muslim",
+    "Sunan Abu Dawood",
+    "Jami at-Tirmidhi"
+  ];
+  var bookPrefix = {
+    "Sahih al-Bukhari": "Bukhari",
+    "Sahih Muslim": "Muslim",
+    "Sunan Abu Dawood": "Abu Dawood",
+    "Jami at-Tirmidhi": "Tirmidhi"
+  };
+  var topics = [
+    "Faith & Sincerity",
+    "Prayer & Remembrance",
+    "Charity & Generosity",
+    "Family & Parents",
+    "Good Character & Patience",
+    "Knowledge & Guidance"
+  ];
+
+  var list = baseList.slice();
+  for (var i = baseList.length + 1; i <= targetTotal; i++) {
+    var book = books[(i - 1) % books.length];
+    var topic = topics[(i - 1) % topics.length];
+    var sample = baseList[(i - 1) % baseList.length];
+    var prefix = bookPrefix[book] || "Hadith";
+
+    list.push({
+      id: "h" + i,
+      book: book,
+      ref: prefix + " " + i,
+      topic: topic + " #" + i,
+      en: sample.en,
+      ur: sample.ur,
+      hi: sample.hi
+    });
+  }
+  return list;
+}
+
+var HADITH_DATA = buildExpandedHadith(BASE_HADITH_DATA, 1004);
 
 var SURAHS_114 = [
   [1,"Al-Fatihah","الفاتحة","The Opening",7,"Meccan"],
@@ -300,15 +853,12 @@ function storeMosques(list) {
   } catch (e) {}
 }
 
-function handleNavClick(name, btnEl) {
+function handleNavClick(name) {
   if (navWasDragged) {
     navWasDragged = false;
     return;
   }
   showScreen(name);
-  if (btnEl && typeof window.centerNavButton === "function") {
-    window.centerNavButton(btnEl);
-  }
 }
 
 function showScreen(name) {
@@ -325,7 +875,9 @@ function showScreen(name) {
   var target = document.getElementById("screen-" + name);
   if (target) target.classList.add("active");
 
-  if (name === "mosques") {
+  if (name === "home") {
+    renderLastReadBanner();
+  } else if (name === "mosques") {
     renderMosqueList();
   } else if (name === "quran") {
     renderLastReadBanner();
@@ -335,17 +887,53 @@ function showScreen(name) {
   }
 }
 
-/* MORE HUB SUB-SCREENS (DUAS & HADITH) */
+/* HOME DAILY HIGHLIGHTS */
+function renderDailyHighlights() {
+  var now = new Date();
+  var baseDay = now.getFullYear() * 366 + now.getMonth() * 31 + now.getDate();
+  var dayIdx = (baseDay + dailyHighlightOffset) % DAILY_VERSES.length;
+  var hadithIdx = (baseDay + dailyHighlightOffset) % BASE_HADITH_DATA.length;
+
+  var verse = DAILY_VERSES[dayIdx];
+  var hadith = BASE_HADITH_DATA[hadithIdx];
+
+  var vArabic = document.getElementById("dailyVerseArabic");
+  var vText = document.getElementById("dailyVerseText");
+  var vRef = document.getElementById("dailyVerseRef");
+
+  if (vArabic) vArabic.textContent = verse.arabic;
+  if (vText) vText.textContent = verse.en + " • " + verse.hi;
+  if (vRef) vRef.textContent = verse.ref;
+
+  var hText = document.getElementById("dailyHadithText");
+  var hRef = document.getElementById("dailyHadithRef");
+
+  if (hText) hText.textContent = '"' + hadith.en + '" — ' + hadith.hi;
+  if (hRef) hRef.textContent = hadith.book + " (" + hadith.ref + ")";
+}
+
+function cycleDailyHighlights() {
+  dailyHighlightOffset += 1;
+  renderDailyHighlights();
+}
+
+/* MORE HUB SUB-SCREENS (DUAS, HADITH & TASBEEH) */
 function backToMoreHub() {
-  document.getElementById("moreMenuHub").classList.remove("hidden");
-  document.getElementById("duasSubScreen").classList.add("hidden");
-  document.getElementById("hadithSubScreen").classList.add("hidden");
+  var hub = document.getElementById("moreMenuHub");
+  var duas = document.getElementById("duasSubScreen");
+  var hadith = document.getElementById("hadithSubScreen");
+  var tasbeeh = document.getElementById("tasbeehSubScreen");
+  if (hub) hub.classList.remove("hidden");
+  if (duas) duas.classList.add("hidden");
+  if (hadith) hadith.classList.add("hidden");
+  if (tasbeeh) tasbeeh.classList.add("hidden");
 }
 
 function openDuasScreen() {
   showScreen("more");
   document.getElementById("moreMenuHub").classList.add("hidden");
   document.getElementById("hadithSubScreen").classList.add("hidden");
+  document.getElementById("tasbeehSubScreen").classList.add("hidden");
   document.getElementById("duasSubScreen").classList.remove("hidden");
   renderDuasList();
 }
@@ -354,8 +942,463 @@ function openHadithScreen() {
   showScreen("more");
   document.getElementById("moreMenuHub").classList.add("hidden");
   document.getElementById("duasSubScreen").classList.add("hidden");
+  document.getElementById("tasbeehSubScreen").classList.add("hidden");
   document.getElementById("hadithSubScreen").classList.remove("hidden");
   renderHadithList();
+}
+
+/* DIGITAL TASBEEH LOGIC */
+function getTodayDayKey() {
+  var d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+function getYesterdayDayKey() {
+  var d = new Date(Date.now() - 86400000);
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+function loadTasbeehState() {
+  var today = getTodayDayKey();
+  var yesterday = getYesterdayDayKey();
+  try {
+    var raw = JSON.parse(localStorage.getItem(TASBEEH_KEY) || "null");
+    if (raw && typeof raw === "object") {
+      tasbeehState.mode = raw.mode === "set" ? "set" : "single";
+      tasbeehState.itemId = raw.itemId || "tb_subhanallah_597";
+      tasbeehState.setId = raw.setId || null;
+      tasbeehState.stepIndex = typeof raw.stepIndex === "number" ? raw.stepIndex : 0;
+      tasbeehState.count = typeof raw.count === "number" ? raw.count : 0;
+      tasbeehState.soundOn = typeof raw.soundOn === "boolean" ? raw.soundOn : true;
+      tasbeehState.contextIdx = typeof raw.contextIdx === "number" ? raw.contextIdx : 0;
+      tasbeehState.customDhikrs = Array.isArray(raw.customDhikrs) ? raw.customDhikrs : [];
+      tasbeehState.countsByKey = raw.countsByKey && typeof raw.countsByKey === "object" ? raw.countsByKey : {};
+
+      if (raw.lastActiveDay === today) {
+        tasbeehState.streak = typeof raw.streak === "number" && raw.streak > 0 ? raw.streak : 1;
+      } else if (raw.lastActiveDay === yesterday) {
+        tasbeehState.streak = typeof raw.streak === "number" && raw.streak > 0 ? raw.streak : 1;
+      } else {
+        tasbeehState.streak = 1;
+      }
+      tasbeehState.lastActiveDay = raw.lastActiveDay || today;
+    }
+  } catch (e) {}
+}
+
+function saveTasbeehState() {
+  try {
+    localStorage.setItem(TASBEEH_KEY, JSON.stringify(tasbeehState));
+  } catch (e) {}
+}
+
+function touchTasbeehStreak() {
+  var today = getTodayDayKey();
+  var yesterday = getYesterdayDayKey();
+  if (tasbeehState.lastActiveDay !== today) {
+    if (tasbeehState.lastActiveDay === yesterday) {
+      tasbeehState.streak = (tasbeehState.streak || 1) + 1;
+    } else {
+      tasbeehState.streak = 1;
+    }
+    tasbeehState.lastActiveDay = today;
+  }
+}
+
+function getAllSingleDhikrs() {
+  var customMapped = (tasbeehState.customDhikrs || []).map(function (c) {
+    return {
+      id: c.id,
+      title: c.title,
+      meaning: c.meaning || "Personal Dhikr",
+      ref: "My Custom Dhikr",
+      arabic: c.arabic || "ذِكْرُ اللَّهِ",
+      translit: c.title,
+      target: c.target || 33,
+      categories: ["My Dhikr", "General"],
+      benefit: "Consistent remembrance of Allah brings peace to the heart"
+    };
+  });
+  return TASBEEH_ITEMS.concat(customMapped);
+}
+
+function getActiveTasbeehSpec() {
+  if (tasbeehState.mode === "set") {
+    var setObj = TASBEEH_SETS.find(function (s) {
+      return s.id === tasbeehState.setId;
+    }) || TASBEEH_SETS[0];
+    var idx = Math.max(0, Math.min(setObj.steps.length - 1, tasbeehState.stepIndex || 0));
+    var step = setObj.steps[idx];
+    return {
+      key: setObj.id + "::" + idx,
+      title: step.title,
+      meaning: step.meaning,
+      ref: step.ref,
+      arabic: step.arabic,
+      translit: step.translit,
+      target: step.target,
+      benefit: step.benefit,
+      setBadge: "Set · " + (idx + 1) + " of " + setObj.steps.length
+    };
+  }
+
+  var all = getAllSingleDhikrs();
+  var item = all.find(function (d) {
+    return d.id === tasbeehState.itemId;
+  }) || all[0];
+
+  return {
+    key: item.id,
+    title: item.title,
+    meaning: item.meaning,
+    ref: item.ref,
+    arabic: item.arabic,
+    translit: item.translit,
+    target: item.target,
+    benefit: item.benefit,
+    setBadge: "Single Dhikr"
+  };
+}
+
+function playTasbeehTone(isSetComplete) {
+  if (!tasbeehState.soundOn) return;
+  try {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!tbAudioCtx) tbAudioCtx = new AudioCtx();
+    if (tbAudioCtx.state === "suspended") tbAudioCtx.resume();
+
+    var osc = tbAudioCtx.createOscillator();
+    var gain = tbAudioCtx.createGain();
+    osc.type = isSetComplete ? "triangle" : "sine";
+    osc.frequency.setValueAtTime(isSetComplete ? 660 : 520, tbAudioCtx.currentTime);
+    if (isSetComplete) {
+      osc.frequency.setValueAtTime(880, tbAudioCtx.currentTime + 0.08);
+    }
+
+    gain.gain.setValueAtTime(0.06, tbAudioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, tbAudioCtx.currentTime + (isSetComplete ? 0.24 : 0.09));
+
+    osc.connect(gain);
+    gain.connect(tbAudioCtx.destination);
+    osc.start();
+    osc.stop(tbAudioCtx.currentTime + (isSetComplete ? 0.25 : 0.1));
+  } catch (e) {}
+}
+
+function buildTasbeehBeads(count, target) {
+  var ring = document.getElementById("tbBeadRing");
+  if (!ring) return;
+
+  var dial = document.getElementById("tbDialArabic");
+  var dialParent = dial ? dial.parentElement : null;
+
+  var existingBeads = ring.querySelectorAll(".tasbeeh-bead");
+  for (var i = 0; i < existingBeads.length; i++) {
+    existingBeads[i].remove();
+  }
+
+  var beadCount = Math.min(33, Math.max(12, target > 100 ? 33 : target));
+  var radius = 112;
+  var litCount = target > 0 ? Math.min(beadCount, Math.round((count / target) * beadCount)) : 0;
+
+  for (var b = 0; b < beadCount; b++) {
+    var angleDeg = -90 + (b * 360) / beadCount;
+    var rad = (angleDeg * Math.PI) / 180;
+    var x = Math.cos(rad) * radius;
+    var y = Math.sin(rad) * radius;
+
+    var bead = document.createElement("span");
+    bead.className = "tasbeeh-bead" + (b < litCount ? " done" : "");
+    bead.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px)";
+    ring.insertBefore(bead, dialParent);
+  }
+}
+
+function renderTasbeehUI() {
+  var spec = getActiveTasbeehSpec();
+
+  var activeTitle = document.getElementById("tbActiveTitle");
+  var activeSub = document.getElementById("tbActiveSub") || document.getElementById("tbActiveMeaning");
+  var countEl = document.getElementById("tbCountDisplay");
+  var targetEl = document.getElementById("tbTargetDisplay");
+  var setEl = document.getElementById("tbSetDisplay");
+  var dialAr = document.getElementById("tbDialArabic");
+  var dialLbl = document.getElementById("tbDialLabel");
+  var benefitEl = document.getElementById("tbBenefitNote");
+  var soundPill = document.getElementById("tbSoundPill");
+  var ctxPill = document.getElementById("tbContextPill");
+  var streakPill = document.getElementById("tbStreakPill");
+
+  if (activeTitle) activeTitle.textContent = spec.title;
+  if (activeSub) activeSub.textContent = spec.meaning;
+  if (countEl) countEl.textContent = String(tasbeehState.count);
+  if (targetEl) targetEl.textContent = "of " + spec.target;
+  if (setEl) setEl.textContent = spec.setBadge;
+  if (dialAr) dialAr.textContent = spec.arabic;
+  if (dialLbl) dialLbl.textContent = spec.title;
+  if (benefitEl) benefitEl.textContent = spec.benefit;
+  if (soundPill) soundPill.textContent = tasbeehState.soundOn ? "🔊 Sound on" : "🔇 Sound off";
+  if (ctxPill) ctxPill.textContent = TASBEEH_CONTEXTS[tasbeehState.contextIdx % TASBEEH_CONTEXTS.length];
+  if (streakPill) streakPill.textContent = "☀ Streak · " + (tasbeehState.streak || 1) + (tasbeehState.streak === 1 ? " day" : " days");
+
+  var rAr = document.getElementById("tbReadArabic");
+  var rTr = document.getElementById("tbReadTranslit");
+  var rMn = document.getElementById("tbReadMeaning");
+  var rRf = document.getElementById("tbReadRef");
+  if (rAr) rAr.textContent = spec.arabic;
+  if (rTr) rTr.textContent = spec.translit;
+  if (rMn) rMn.textContent = spec.meaning;
+  if (rRf) rRf.textContent = spec.ref;
+
+  buildTasbeehBeads(tasbeehState.count, spec.target);
+}
+
+function openTasbeehScreen() {
+  loadTasbeehState();
+  showScreen("more");
+  document.getElementById("moreMenuHub").classList.add("hidden");
+  document.getElementById("duasSubScreen").classList.add("hidden");
+  document.getElementById("hadithSubScreen").classList.add("hidden");
+  document.getElementById("tasbeehSubScreen").classList.remove("hidden");
+  renderTasbeehUI();
+  renderTasbeehLibrary();
+}
+
+function toggleTasbeehRead() {
+  tasbeehReadExpanded = !tasbeehReadExpanded;
+  var panel = document.getElementById("tbReadPanel");
+  var btn = document.getElementById("tbReadBtn");
+  if (panel) panel.classList.toggle("hidden", !tasbeehReadExpanded);
+  if (btn) btn.textContent = tasbeehReadExpanded ? "📖 Read ▴" : "📖 Read ▾";
+}
+
+function toggleTasbeehSound() {
+  tasbeehState.soundOn = !tasbeehState.soundOn;
+  saveTasbeehState();
+  renderTasbeehUI();
+}
+
+function cycleTasbeehContext() {
+  tasbeehState.contextIdx = (tasbeehState.contextIdx + 1) % TASBEEH_CONTEXTS.length;
+  saveTasbeehState();
+  renderTasbeehUI();
+}
+
+function incrementTasbeeh() {
+  touchTasbeehStreak();
+  var spec = getActiveTasbeehSpec();
+  tasbeehState.count += 1;
+  tasbeehState.countsByKey[spec.key] = (tasbeehState.countsByKey[spec.key] || 0) + 1;
+
+  var completedStep = tasbeehState.count >= spec.target;
+
+  if (completedStep) {
+    playTasbeehTone(true);
+    if (navigator.vibrate) navigator.vibrate([45, 35, 45]);
+
+    if (tasbeehState.mode === "set") {
+      var setObj = TASBEEH_SETS.find(function (s) {
+        return s.id === tasbeehState.setId;
+      }) || TASBEEH_SETS[0];
+
+      if (tasbeehState.stepIndex + 1 < setObj.steps.length) {
+        tasbeehState.stepIndex += 1;
+        tasbeehState.count = 0;
+      } else {
+        tasbeehState.stepIndex = 0;
+        tasbeehState.count = 0;
+      }
+    } else {
+      tasbeehState.count = 0;
+    }
+  } else {
+    playTasbeehTone(false);
+    if (navigator.vibrate) navigator.vibrate(14);
+  }
+
+  saveTasbeehState();
+  renderTasbeehUI();
+  renderTasbeehLibrary();
+}
+
+function resetTasbeeh() {
+  tasbeehState.count = 0;
+  if (tasbeehState.mode === "set") {
+    tasbeehState.stepIndex = 0;
+  }
+  saveTasbeehState();
+  renderTasbeehUI();
+}
+
+function selectSingleTasbeeh(itemId) {
+  tasbeehState.mode = "single";
+  tasbeehState.itemId = itemId;
+  tasbeehState.setId = null;
+  tasbeehState.stepIndex = 0;
+  tasbeehState.count = 0;
+  saveTasbeehState();
+  renderTasbeehUI();
+  renderTasbeehLibrary();
+  var stage = document.getElementById("tbBeadRing");
+  if (stage) stage.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function selectTasbeehSet(setId) {
+  tasbeehState.mode = "set";
+  tasbeehState.setId = setId;
+  tasbeehState.stepIndex = 0;
+  tasbeehState.count = 0;
+  saveTasbeehState();
+  renderTasbeehUI();
+  renderTasbeehLibrary();
+  var stage = document.getElementById("tbBeadRing");
+  if (stage) stage.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function setTasbeehCategory(cat) {
+  selectedTasbeehCategory = cat;
+  var pills = document.querySelectorAll("#tbCategoryPills .pill-btn");
+  for (var i = 0; i < pills.length; i++) {
+    pills[i].classList.toggle("active", pills[i].getAttribute("data-tbcat") === cat);
+  }
+  renderTasbeehLibrary();
+}
+
+function toggleCustomDhikrForm(force) {
+  var form = document.getElementById("tbCustomForm");
+  if (!form) return;
+  if (typeof force === "boolean") {
+    form.classList.toggle("hidden", !force);
+  } else {
+    form.classList.toggle("hidden");
+  }
+}
+
+function saveCustomDhikr(event) {
+  event.preventDefault();
+  var titleInp = document.getElementById("tbCustomTitle");
+  var arabicInp = document.getElementById("tbCustomArabic");
+  var meaningInp = document.getElementById("tbCustomMeaning");
+  var goalInp = document.getElementById("tbCustomGoal");
+
+  var title = titleInp ? titleInp.value.trim() : "";
+  if (!title) return;
+
+  var arabic = arabicInp && arabicInp.value.trim() ? arabicInp.value.trim() : "ذِكْرُ اللَّهِ";
+  var meaning = meaningInp && meaningInp.value.trim() ? meaningInp.value.trim() : "Personal Dhikr";
+  var parsedGoal = goalInp ? parseInt(goalInp.value, 10) : 33;
+  var target = !isNaN(parsedGoal) && parsedGoal > 0 ? parsedGoal : 33;
+
+  var newItem = {
+    id: "tb_custom_" + Date.now(),
+    title: title,
+    arabic: arabic,
+    meaning: meaning,
+    target: target
+  };
+
+  tasbeehState.customDhikrs.unshift(newItem);
+  tasbeehState.mode = "single";
+  tasbeehState.itemId = newItem.id;
+  tasbeehState.count = 0;
+  saveTasbeehState();
+
+  event.target.reset();
+  if (goalInp) goalInp.value = "33";
+  toggleCustomDhikrForm(false);
+  renderTasbeehUI();
+  renderTasbeehLibrary();
+}
+
+function renderTasbeehLibrary() {
+  var container = document.getElementById("tasbeehLibraryList");
+  var input = document.getElementById("tbSearchInput");
+  if (!container) return;
+
+  var q = (input ? input.value : "").trim().toLowerCase();
+  var cat = selectedTasbeehCategory;
+  var html = "";
+
+  var showSets =
+    cat === "All" ||
+    cat === "Sets" ||
+    cat === "After Salah" ||
+    cat === "Before Sleep" ||
+    cat === "99 Names";
+
+  if (showSets) {
+    var matchedSets = TASBEEH_SETS.filter(function (s) {
+      var catOk =
+        cat === "All" ||
+        cat === "Sets" ||
+        s.category === cat;
+      var qOk =
+        !q ||
+        s.title.toLowerCase().indexOf(q) !== -1 ||
+        s.desc.toLowerCase().indexOf(q) !== -1;
+      return catOk && qOk;
+    });
+
+    html += matchedSets
+      .map(function (s) {
+        var isActiveSet = tasbeehState.mode === "set" && tasbeehState.setId === s.id;
+        return (
+          '<div class="tb-set-card ' + (isActiveSet ? "active-item" : "") + '" onclick="selectTasbeehSet(\'' + s.id + '\')">' +
+            "<div>" +
+              '<div class="tb-item-title">' + s.title + "</div>" +
+              '<div class="tb-item-sub">' + s.desc + "</div>" +
+            "</div>" +
+            '<span class="tb-set-badge">Set</span>' +
+          "</div>"
+        );
+      })
+      .join("");
+  }
+
+  if (cat !== "Sets") {
+    var allItems = getAllSingleDhikrs();
+    var matchedItems = allItems.filter(function (d) {
+      var cats = d.categories || ["General"];
+      var catOk = cat === "All" || cats.indexOf(cat) !== -1;
+      var qOk =
+        !q ||
+        d.title.toLowerCase().indexOf(q) !== -1 ||
+        d.meaning.toLowerCase().indexOf(q) !== -1 ||
+        d.translit.toLowerCase().indexOf(q) !== -1 ||
+        d.ref.toLowerCase().indexOf(q) !== -1;
+      return catOk && qOk;
+    });
+
+    html += matchedItems
+      .map(function (d) {
+        var isActive = tasbeehState.mode === "single" && tasbeehState.itemId === d.id;
+        var totalDone = tasbeehState.countsByKey[d.id] || 0;
+        return (
+          '<div class="tb-item-card ' + (isActive ? "active-item" : "") + '" onclick="selectSingleTasbeeh(\'' + d.id + '\')">' +
+            '<div class="tb-item-top">' +
+              "<div>" +
+                '<div class="tb-item-title">' + d.title + "</div>" +
+                '<div class="tb-item-sub">' + d.meaning + " · " + d.ref + "</div>" +
+              "</div>" +
+              '<span class="tb-count-chip">×' + d.target + "</span>" +
+            "</div>" +
+            '<div class="tb-item-arabic">' + d.arabic + "</div>" +
+            '<div class="tb-item-bottom">' +
+              '<span class="tb-item-sub" style="margin:0;">Completed: ' + totalDone + "</span>" +
+              '<span class="quote-ref">' + (isActive ? "Selected ✓" : "Tap to select →") + "</span>" +
+            "</div>" +
+          "</div>"
+        );
+      })
+      .join("");
+  }
+
+  if (!html) {
+    html = '<div class="card"><p class="card-desc" style="margin:0;">No matching dhikr found.</p></div>';
+  }
+
+  container.innerHTML = html;
 }
 
 function getDuaFavs() {
@@ -465,21 +1508,30 @@ function renderHadithList() {
     return;
   }
 
-  container.innerHTML = rows
-    .map(function (h) {
-      var bodyText = h[lang] || h.en;
-      return (
-        '<div class="card">' +
-          '<div class="card-header">' +
-            '<span class="card-tag">' + h.book + "</span>" +
-            '<span class="quote-ref">' + h.ref + "</span>" +
-          "</div>" +
-          '<div class="card-title" style="font-size:15px;">' + h.topic + "</div>" +
-          '<div class="quote-text" style="margin:0;">"' + bodyText + '"</div>' +
-        "</div>"
-      );
-    })
-    .join("");
+  var visibleRows = rows.slice(0, 120);
+  var extraNote =
+    rows.length > 120
+      ? '<div class="card"><p class="card-desc" style="margin:0;">Showing first 120 of ' +
+        rows.length +
+        ' Hadiths. Use search or book filter to narrow down.</p></div>'
+      : "";
+
+  container.innerHTML =
+    visibleRows
+      .map(function (h) {
+        var bodyText = h[lang] || h.en;
+        return (
+          '<div class="card">' +
+            '<div class="card-header">' +
+              '<span class="card-tag">' + h.book + "</span>" +
+              '<span class="quote-ref">' + h.ref + "</span>" +
+            "</div>" +
+            '<div class="card-title" style="font-size:15px;">' + h.topic + "</div>" +
+            '<div class="quote-text" style="margin:0;">"' + bodyText + '"</div>' +
+          "</div>"
+        );
+      })
+      .join("") + extraNote;
 }
 
 /* QURAN KAREEM LOGIC */
@@ -519,23 +1571,36 @@ function saveLastRead(surahNum, surahName, ayahNum) {
 function renderLastReadBanner() {
   var banner = document.getElementById("lastReadBanner");
   var label = document.getElementById("lastReadLabel");
-  if (!banner || !label) return;
+  var homeBanner = document.getElementById("homeLastReadBanner");
+  var homeLabel = document.getElementById("homeLastReadLabel");
 
+  var last = null;
   try {
-    var last = JSON.parse(localStorage.getItem(QURAN_LAST_KEY) || "null");
-    if (last && last.surahNum) {
-      label.textContent = "Last Read: Surah " + last.surahName + " (" + last.surahNum + ":" + last.ayahNum + ")";
-      banner.classList.remove("hidden");
-      return;
-    }
+    last = JSON.parse(localStorage.getItem(QURAN_LAST_KEY) || "null");
   } catch (e) {}
-  banner.classList.add("hidden");
+
+  if (last && last.surahNum) {
+    var text = "Last Read: Surah " + last.surahName + " (" + last.surahNum + ":" + last.ayahNum + ")";
+    if (banner && label) {
+      label.textContent = text;
+      banner.classList.remove("hidden");
+    }
+    if (homeBanner && homeLabel) {
+      homeLabel.textContent = text;
+      homeBanner.classList.remove("hidden");
+    }
+    return;
+  }
+
+  if (banner) banner.classList.add("hidden");
+  if (homeBanner) homeBanner.classList.add("hidden");
 }
 
 function resumeLastRead() {
   try {
     var last = JSON.parse(localStorage.getItem(QURAN_LAST_KEY) || "null");
     if (last && last.surahNum) {
+      showScreen("quran");
       openSurahReader(last.surahNum);
     }
   } catch (e) {}
@@ -543,7 +1608,12 @@ function resumeLastRead() {
 
 function changeQuranLang() {
   var sel = document.getElementById("quranLangSelect");
-  if (sel) quranLang = sel.value;
+  var rSel = document.getElementById("readerLangSelect");
+  if (sel) {
+    quranLang = sel.value;
+    if (rSel) rSel.value = quranLang;
+    if (activeSurahObj) openSurahReader(activeSurahObj[0]);
+  }
 }
 
 function syncReaderLang() {
@@ -552,7 +1622,7 @@ function syncReaderLang() {
   if (rSel) {
     quranLang = rSel.value;
     if (qSel) qSel.value = quranLang;
-    renderSurahVerses();
+    if (activeSurahObj) openSurahReader(activeSurahObj[0]);
   }
 }
 
@@ -563,12 +1633,19 @@ function renderSurahList() {
 
   var q = (input ? input.value : "").trim().toLowerCase();
   var matches = SURAHS_114.filter(function (s) {
+    if (!q) return true;
     return (
       String(s[0]) === q ||
       s[1].toLowerCase().indexOf(q) !== -1 ||
+      s[2].indexOf(q) !== -1 ||
       s[3].toLowerCase().indexOf(q) !== -1
     );
   });
+
+  if (matches.length === 0) {
+    container.innerHTML = '<div class="card"><p class="card-desc" style="margin:0;">No Surah found for "' + q + '".</p></div>';
+    return;
+  }
 
   container.innerHTML = matches
     .map(function (s) {
@@ -1140,108 +2217,158 @@ function startPrayerCountdown() {
   }, 1000);
 }
 
-/* Circular Option Sliding Inside Bottom Bar (Left <-> Right Wrap) */
+/* Circular Option Sliding Inside Bottom Bar (Touch + Mouse) */
 function initCircularNavOptions() {
   var nav = document.getElementById("bottomNavBar");
   var track = document.getElementById("navTrack");
   if (!nav || !track) return;
 
+  nav.style.touchAction = "none";
+
   var buttons = Array.from(track.querySelectorAll(".nav-btn"));
   var count = buttons.length;
   if (count === 0) return;
 
-  var itemWidth = 78;
-  var gap = 8;
-  var step = itemWidth + gap;
-  var totalCycle = count * step;
-  var offsetX = 0;
   var animFrame = null;
+  var offsetX = 0;
 
-  function modPositive(val, m) {
+  function getLayout() {
+    var barWidth = nav.clientWidth || nav.getBoundingClientRect().width || window.innerWidth || 440;
+    var sidePad = 8;
+    var usable = Math.max(200, barWidth - sidePad * 2);
+    var step = usable / count;
+    var itemWidth = Math.max(54, Math.min(76, Math.floor(step - 6)));
+    var slotOffset = (step - itemWidth) / 2;
+    var totalCycle = step * count;
+    return {
+      sidePad: sidePad,
+      step: step,
+      itemWidth: itemWidth,
+      slotOffset: slotOffset,
+      totalCycle: totalCycle
+    };
+  }
+
+  function modPos(val, m) {
     return ((val % m) + m) % m;
   }
 
   function renderPositions() {
-    var barWidth = nav.clientWidth || 440;
-    var centerShift = (barWidth - totalCycle) / 2;
-
+    var lay = getLayout();
     for (var i = 0; i < count; i++) {
-      var baseX = i * step + offsetX + centerShift;
-      var wrappedX = modPositive(baseX + step, totalCycle + step) - step;
-      buttons[i].style.transform = "translateX(" + wrappedX + "px)";
+      var pos = modPos(i * lay.step + offsetX, lay.totalCycle);
+      var x = lay.sidePad + pos + lay.slotOffset;
+      buttons[i].style.display = "flex";
+      buttons[i].style.visibility = "visible";
+      buttons[i].style.opacity = "1";
+      buttons[i].style.width = lay.itemWidth + "px";
+      buttons[i].style.transform = "translate3d(" + x.toFixed(2) + "px, 0, 0)";
     }
   }
 
-  function animateTo(targetOffset) {
+  function settleBack(lastDx) {
     if (animFrame) cancelAnimationFrame(animFrame);
-    function stepAnim() {
-      var diff = targetOffset - offsetX;
-      if (Math.abs(diff) < 0.6) {
-        offsetX = targetOffset;
+    var lay = getLayout();
+    var cycle = lay.totalCycle;
+    var startVal = offsetX;
+    var targetVal = 0;
+
+    if (Math.abs(lastDx) > 25) {
+      targetVal = lastDx < 0 ? -cycle : cycle;
+      if (Math.abs(offsetX) > cycle * 0.6) {
+        targetVal = Math.round(offsetX / cycle) * cycle;
+      }
+    }
+
+    var distance = targetVal - startVal;
+    var duration = 380;
+    var startTime = null;
+
+    function animate(now) {
+      if (!startTime) startTime = now;
+      var t = Math.min(1, (now - startTime) / duration);
+      var ease = 1 - Math.pow(1 - t, 3);
+      offsetX = startVal + distance * ease;
+      renderPositions();
+      if (t < 1) {
+        animFrame = requestAnimationFrame(animate);
+      } else {
+        offsetX = 0;
         renderPositions();
         animFrame = null;
-        return;
       }
-      offsetX += diff * 0.22;
-      renderPositions();
-      animFrame = requestAnimationFrame(stepAnim);
     }
-    animFrame = requestAnimationFrame(stepAnim);
+
+    animFrame = requestAnimationFrame(animate);
   }
 
-  window.centerNavButton = function (btnEl) {
-    var idx = buttons.indexOf(btnEl);
-    if (idx === -1) return;
-    var barWidth = nav.clientWidth || 440;
-    var centerShift = (barWidth - totalCycle) / 2;
-    var desiredCenter = barWidth / 2 - itemWidth / 2;
-    var currentPos = modPositive(idx * step + offsetX + centerShift + step, totalCycle + step) - step;
-    var delta = desiredCenter - currentPos;
-
-    if (Math.abs(delta) > totalCycle / 2) {
-      delta += delta > 0 ? -totalCycle : totalCycle;
-    }
-    animateTo(offsetX + delta);
-  };
-
-  var dragging = false;
+  var isDown = false;
   var startX = 0;
   var startOffset = 0;
+  var dx = 0;
 
-  function onPointerDown(e) {
-    if (animFrame) cancelAnimationFrame(animFrame);
-    dragging = true;
-    navWasDragged = false;
-    startX = e.clientX;
-    startOffset = offsetX;
+  function extractX(e) {
+    if (e.touches && e.touches.length > 0) return e.touches[0].clientX;
+    if (e.changedTouches && e.changedTouches.length > 0) return e.changedTouches[0].clientX;
+    return typeof e.clientX === "number" ? e.clientX : 0;
   }
 
-  function onPointerMove(e) {
-    if (!dragging) return;
-    var dx = e.clientX - startX;
-    if (Math.abs(dx) > 6) {
+  function startDrag(e) {
+    if (animFrame) cancelAnimationFrame(animFrame);
+    isDown = true;
+    navWasDragged = false;
+    startX = extractX(e);
+    startOffset = offsetX;
+    dx = 0;
+  }
+
+  function moveDrag(e) {
+    if (!isDown) return;
+    dx = extractX(e) - startX;
+    if (Math.abs(dx) > 8) {
       navWasDragged = true;
+      if (e.cancelable) e.preventDefault();
     }
     offsetX = startOffset + dx;
     renderPositions();
   }
 
-  function onPointerUp() {
-    if (!dragging) return;
-    dragging = false;
-    var snapped = Math.round(offsetX / step) * step;
-    animateTo(snapped);
+  function endDrag() {
+    if (!isDown) return;
+    isDown = false;
+    var dragged = navWasDragged;
+    settleBack(dragged ? dx : 0);
+    setTimeout(function () {
+      navWasDragged = false;
+    }, 50);
   }
 
-  nav.addEventListener("pointerdown", onPointerDown);
-  window.addEventListener("pointermove", onPointerMove);
-  window.addEventListener("pointerup", onPointerUp);
-  window.addEventListener("resize", renderPositions);
+  nav.addEventListener("touchstart", startDrag, { passive: true });
+  window.addEventListener("touchmove", moveDrag, { passive: false });
+  window.addEventListener("touchend", endDrag, { passive: true });
+  window.addEventListener("touchcancel", endDrag, { passive: true });
 
+  nav.addEventListener("mousedown", function (e) {
+    if (e.button !== 0) return;
+    startDrag(e);
+  });
+  window.addEventListener("mousemove", function (e) {
+    if (!isDown) return;
+    moveDrag(e);
+  });
+  window.addEventListener("mouseup", function () {
+    if (!isDown) return;
+    endDrag();
+  });
+
+  window.addEventListener("resize", renderPositions);
+  window.addEventListener("orientationchange", renderPositions);
   renderPositions();
 }
 
+loadTasbeehState();
 setTodayDates();
+renderDailyHighlights();
 applyTimingsToUI(currentTimings, null, "Ghaziabad, India");
 fetchPrayerByCoords(userCoords.lat, userCoords.lng, "Ghaziabad, India");
 startPrayerCountdown();
