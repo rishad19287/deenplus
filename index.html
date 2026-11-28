@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DeenPlus</title>
+  <style>
+    :root {
+      --emerald: #136f47;
+      --emerald-dark: #0d4f32;
+      --emerald-pill: #184336;
+      --emerald-pill-active: #1f5c49;
+      --gold: #d8c27a;
+      --nav-bg: #0b0e0d;
+      --text-dark: #111827;
+      --text-muted: #5b6770;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #dce8e1;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f5fbf7 0%, #e9f4ee 100%);
+      padding-bottom: 96px;
+      position: relative;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .top-bar {
+      background: #ffffff;
+      padding: 13px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #dcebe2;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--emerald);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .loc-chip {
+      background: #e8f5ee;
+      color: var(--emerald);
+      border: 1px solid #cbe4d6;
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .screen {
+      display: none;
+      padding: 14px 16px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .prayer-hero {
+      background: linear-gradient(135deg, #136f47 0%, #0d4f32 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(19, 111, 71, 0.22);
+    }
+
+    .date-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      opacity: 0.92;
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+
+    .hijri-pill {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 9px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: #f6e7b2;
+      text-align: right;
+    }
+
+    .next-prayer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .next-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.85;
+    }
+
+    .next-name {
+      font-size: 23px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .countdown-box {
+      text-align: right;
+    }
+
+    .countdown-time {
+      font-size: 18px;
+      font-weight: 800;
+      color: #f6e7b2;
+    }
+
+    .mini-timings {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 8px 6px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .mini-slot span {
+      display: block;
+      font-size: 10px;
+      opacity: 0.85;
+    }
+
+    .mini-slot strong {
+      display: block;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #dcebe2;
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .card-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: #e6f4ec;
+      padding: 4px 9px;
+      border-radius: 20px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-row input, .city-input {
+      flex: 1;
+      padding: 11px 12px;
+      border: 1px solid #cfe3d7;
+      border-radius: 11px;
+      font-size: 13px;
+      outline: none;
+      background: #f7fbf9;
+    }
+
+    .primary-btn {
+      background: var(--emerald);
+      color: #ffffff;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .secondary-btn {
+      background: #e3f3ea;
+      color: var(--emerald);
+      border: 1px solid #bfe0ce;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-bottom: 10px;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .quick-item {
+      background: #ffffff;
+      border: 1px solid #dcebe2;
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .quick-icon {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 6px;
+      border-radius: 10px;
+      background: #e8f5ee;
+      color: var(--emerald);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+
+    .quick-item span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .arabic-text {
+      font-size: 20px;
+      line-height: 1.85;
+      text-align: right;
+      color: var(--text-dark);
+      margin: 8px 0;
+      font-weight: 600;
+    }
+
+    .translit-text {
+      font-size: 12px;
+      font-style: italic;
+      color: #0d4f32;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    .quote-text {
+      font-size: 13px;
+      color: #374151;
+      line-height: 1.5;
+      margin-bottom: 6px;
+    }
+
+    .hindi-meaning {
+      font-size: 12px;
+      color: #4b5563;
+      background: #f5faf7;
+      border-left: 3px solid var(--emerald);
+      padding: 6px 9px;
+      border-radius: 6px;
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .quote-ref {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .pill-btn {
+      background: #ffffff;
+      border: 1px solid #cfe3d7;
+      color: var(--text-dark);
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pill-btn.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    /* Quran Kareem Styles */
+    .quran-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .lang-select {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #cfe3d7;
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .last-read-banner {
+      background: #e6f4ec;
+      border: 1px solid #c3e2d1;
+      color: #0d4f32;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .surah-item {
+      background: #ffffff;
+      border: 1px solid #dcebe2;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .surah-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .surah-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #e8f5ee;
+      color: var(--emerald);
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    .surah-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .surah-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .surah-arabic {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--emerald-dark);
+    }
+
+    .ayah-card {
+      background: #ffffff;
+      border: 1px solid #dcebe2;
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+
+    .ayah-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .ayah-badge {
+      background: #e8f5ee;
+      color: var(--emerald);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+    }
+
+    .bookmark-btn {
+      background: transparent;
+      border: 1px solid #d5e6dc;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bookmark-btn.saved {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    /* Prayer & Qibla Styles */
+    .prayer-table {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .prayer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f6fbf8;
+      border: 1px solid #dfeee5;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+    }
+
+    .qibla-box {
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .compass-ring {
+      width: 150px;
+      height: 150px;
+      margin: 12px auto;
+      border-radius: 50%;
+      border: 3px solid #136f47;
+      background: radial-gradient(circle, #f3faf6 0%, #e1f2e8 100%);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .compass-n {
+      position: absolute;
+      top: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .qibla-needle {
+      width: 4px;
+      height: 58px;
+      background: linear-gradient(to top, #94a3b8 45%, #136f47 45%);
+      border-radius: 4px;
+      transform-origin: center center;
+      transition: transform 0.25s ease;
+      position: relative;
+    }
+
+    .qibla-kaaba {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+    }
+
+    /* Mosque Finder Styles */
+    .mosque-toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .gps-btn {
+      flex: 1;
+      background: #e3f3ea;
+      color: var(--emerald);
+      border: 1px solid #bfe0ce;
+      padding: 10px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .add-mosque-btn {
+      background: var(--emerald);
+      color: #ffffff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .form-box {
+      background: #ffffff;
+      border: 1px solid #cfe3d7;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .form-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d5e6dc;
+      border-radius: 10px;
+      margin-bottom: 9px;
+      font-size: 13px;
+      background: #f9fcfa;
+      outline: none;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .facility-chip {
+      font-size: 11px;
+      background: #f0f7f3;
+      border: 1px solid #cfe3d7;
+      padding: 5px 9px;
+      border-radius: 20px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .facility-chip input {
+      width: auto;
+      margin: 0 4px 0 0;
+    }
+
+    .masjid-card {
+      background: #ffffff;
+      border: 1px solid #dcebe2;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 11px;
+    }
+
+    .masjid-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .masjid-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .dist-badge {
+      background: #e3f3ea;
+      color: var(--emerald);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .masjid-loc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .mini-tag {
+      background: #f3f7f5;
+      color: #374151;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .masjid-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #edf4f0;
+      gap: 8px;
+    }
+
+    .dir-btn {
+      background: var(--emerald);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 9px;
+      display: inline-block;
+    }
+
+    .report-btn {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    /* More Hub Grid */
+    .more-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .more-card {
+      background: #ffffff;
+      border: 1px solid #dcebe2;
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .more-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #e8f5ee;
+      color: var(--emerald);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 16px;
+    }
+
+    .more-info strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text-dark);
+    }
+
+    .more-info span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Fixed Bottom Bar + Circular Option Wrap */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      height: 76px;
+      background: var(--nav-bg);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      z-index: 30;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .bottom-nav:active {
+      cursor: grabbing;
+    }
+
+    .nav-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .nav-btn {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      width: 74px;
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      color: #cbd5e1;
+      will-change: transform;
+    }
+
+    .nav-pill {
+      width: 100%;
+      height: 38px;
+      background: var(--emerald-pill);
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-pill svg {
+      width: 19px;
+      height: 19px;
+      stroke: var(--gold);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-btn span {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nav-btn.active .nav-pill {
+      background: var(--emerald-pill-active);
+      box-shadow: 0 0 0 1.5px var(--gold);
+    }
+
+    .nav-btn.active span {
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">🕌</div>
+        <div>
+          <div class="brand-title">DeenPlus</div>
+          <div class="brand-sub" id="headerLocSub">Ghaziabad, India • Global</div>
+        </div>
+      </div>
+      <button class="loc-chip" onclick="detectPrayerGPS()">📍 GPS</button>
+    </header>
+
+    <!-- 1. HOME -->
+    <main id="screen-home" class="screen active">
+      <div class="prayer-hero">
+        <div class="date-row">
+          <span id="gregDate">Loading date...</span>
+          <span class="hijri-pill" id="hijriDate">Hijri Calendar</span>
+        </div>
+
+        <div class="next-prayer-row">
+          <div>
+            <div class="next-label">Next Prayer</div>
+            <div class="next-name" id="nextPrayerName">Loading...</div>
+          </div>
+          <div class="countdown-box">
+            <div class="next-label">Starts In</div>
+            <div class="countdown-time" id="prayerCountdown">--:--:--</div>
+          </div>
+        </div>
+
+        <div class="mini-timings" id="homeMiniTimings">
+          <div class="mini-slot"><span>Fajr</span><strong id="mFajr">--:--</strong></div>
+          <div class="mini-slot"><span>Dhuhr</span><strong id="mDhuhr">--:--</strong></div>
+          <div class="mini-slot"><span>Asr</span><strong id="mAsr">--:--</strong></div>
+          <div class="mini-slot"><span>Maghrib</span><strong id="mMaghrib">--:--</strong></div>
+          <div class="mini-slot"><span>Isha</span><strong id="mIsha">--:--</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">WORLDWIDE MOSQUE FINDER</span>
+        </div>
+        <div class="card-title">Find Your Nearest Masjid</div>
+        <p class="card-desc">Search nearby masjids anywhere in India or worldwide, or add your local masjid.</p>
+        <div class="search-row">
+          <input type="text" id="homeSearchBox" placeholder="City, area, postal code..." />
+          <button class="primary-btn" onclick="goSearch()">Search →</button>
+        </div>
+      </div>
+
+      <div class="section-title">Quick Access</div>
+      <div class="quick-grid">
+        <div class="quick-item" onclick="showScreen('prayer')">
+          <div class="quick-icon">🧭</div>
+          <span>Qibla</span>
+        </div>
+        <div class="quick-item" onclick="openMoreFeature('Digital Tasbeeh')">
+          <div class="quick-icon">📿</div>
+          <span>Tasbeeh</span>
+        </div>
+        <div class="quick-item" onclick="openDuasScreen()">
+          <div class="quick-icon">🤲</div>
+          <span>Duas</span>
+        </div>
+        <div class="quick-item" onclick="openHadithScreen()">
+          <div class="quick-icon">📚</div>
+          <span>Hadith</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">DAILY QURAN VERSE</span>
+          <span class="quote-ref">Surah Ash-Sharh 94:5</span>
+        </div>
+        <div class="arabic-text">فَإِنَّ مَعَ الْعُسْرِ يُسْرًا</div>
+        <p class="quote-text">"Indeed, with hardship comes ease."</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">DAILY HADITH</span>
+          <span class="quote-ref">Sahih al-Bukhari</span>
+        </div>
+        <p class="quote-text">"The best among you are those who have the best manners and character."</p>
+      </div>
+    </main>
+
+    <!-- 2. QURAN KAREEM -->
+    <main id="screen-quran" class="screen">
+      <div id="quranIndexView">
+        <div class="quran-top-bar">
+          <div class="section-title" style="margin:0;">Quran Kareem (114 Surahs)</div>
+          <select id="quranLangSelect" class="lang-select" onchange="changeQuranLang()">
+            <option value="en">English</option>
+            <option value="ur">Urdu</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </div>
+
+        <div id="lastReadBanner" class="last-read-banner hidden" onclick="resumeLastRead()">
+          <span id="lastReadLabel">Last Read: Surah Al-Fatihah (1)</span>
+          <span>Resume →</span>
+        </div>
+
+        <div class="search-row" style="margin-bottom:12px;">
+          <input
+            type="text"
+            id="surahSearchInput"
+            placeholder="Search Surah by name or number (1-114)..."
+            oninput="renderSurahList()"
+          />
+        </div>
+
+        <div id="surahListContainer"></div>
+      </div>
+
+      <div id="quranReaderView" class="hidden">
+        <div class="quran-top-bar">
+          <button class="secondary-btn" onclick="backToSurahIndex()">← All Surahs</button>
+          <select id="readerLangSelect" class="lang-select" onchange="syncReaderLang()">
+            <option value="en">English</option>
+            <option value="ur">Urdu</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </div>
+
+        <div class="card" style="padding:12px 14px;">
+          <div class="card-title" id="readerSurahTitle" style="margin-bottom:2px;">Surah</div>
+          <div class="card-desc" id="readerSurahMeta" style="margin-bottom:8px;">Verses</div>
+          <div class="search-row">
+            <input
+              type="text"
+              id="ayahSearchInput"
+              placeholder="Search word or ayah number in this Surah..."
+              oninput="renderSurahVerses()"
+            />
+          </div>
+        </div>
+
+        <audio id="quranAudioPlayer" controls style="width:100%; margin-bottom:12px; height:36px;"></audio>
+        <div id="ayahListContainer"></div>
+      </div>
+    </main>
+
+    <!-- 3. MOSQUES -->
+    <main id="screen-mosques" class="screen">
+      <div class="mosque-toolbar">
+        <button class="gps-btn" onclick="detectNearbyMosques()">📍 Near Me (GPS)</button>
+        <button class="add-mosque-btn" onclick="toggleMosqueForm()">+ Add Masjid</button>
+      </div>
+
+      <form id="mosqueForm" class="form-box hidden" onsubmit="saveNewMosque(event)">
+        <div class="card-title" style="font-size:15px; margin-bottom:10px;">Add Missing Masjid</div>
+        <input type="text" id="mName" placeholder="Masjid Name *" required />
+        <input type="text" id="mArea" placeholder="Area / Street / Locality *" required />
+        <div class="two-col">
+          <input type="text" id="mCity" placeholder="City *" required />
+          <input type="text" id="mCountry" placeholder="Country (e.g. India, UAE, UK) *" required />
+        </div>
+        <div class="two-col">
+          <input type="text" id="mPin" placeholder="Postal / PIN Code" />
+          <input type="text" id="mJummah" placeholder="Jummah (e.g. 1:15 PM)" />
+        </div>
+
+        <div class="chips-row">
+          <label class="facility-chip"><input type="checkbox" value="Wudu Area" checked />Wudu</label>
+          <label class="facility-chip"><input type="checkbox" value="Ladies Space" />Ladies</label>
+          <label class="facility-chip"><input type="checkbox" value="AC Hall" />AC</label>
+          <label class="facility-chip"><input type="checkbox" value="Parking" />Parking</label>
+        </div>
+
+        <div class="two-col">
+          <button type="submit" class="primary-btn">Save Masjid</button>
+          <button type="button" class="report-btn" onclick="toggleMosqueForm(false)">Cancel</button>
+        </div>
+      </form>
+
+      <div class="search-row" style="margin-bottom:12px;">
+        <input
+          type="text"
+          id="mosqueSearchInput"
+          placeholder="Search masjid, city, country or PIN..."
+          oninput="renderMosqueList()"
+        />
+      </div>
+
+      <div id="gpsStatus" style="font-size:11px; color:#136f47; margin-bottom:10px; font-weight:600;"></div>
+      <div id="mosqueListContainer"></div>
+    </main>
+
+    <!-- 4. PRAYER & QIBLA -->
+    <main id="screen-prayer" class="screen">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">LIVE PRAYER TIMES</span>
+          <span class="quote-ref" id="prayerLocationLabel">Ghaziabad, India</span>
+        </div>
+
+        <div class="search-row" style="margin-bottom:12px;">
+          <input type="text" id="prayerCityInput" class="city-input" placeholder="City & Country (e.g. Dubai, UAE)" />
+          <button class="primary-btn" onclick="fetchPrayerByCity()">Update</button>
+        </div>
+
+        <div class="prayer-table" id="prayerTimingsList">
+          <div class="prayer-row"><span>Fajr</span><strong id="pFajr">--:--</strong></div>
+          <div class="prayer-row"><span>Sunrise</span><strong id="pSunrise">--:--</strong></div>
+          <div class="prayer-row"><span>Dhuhr</span><strong id="pDhuhr">--:--</strong></div>
+          <div class="prayer-row"><span>Asr</span><strong id="pAsr">--:--</strong></div>
+          <div class="prayer-row"><span>Maghrib</span><strong id="pMaghrib">--:--</strong></div>
+          <div class="prayer-row"><span>Isha</span><strong id="pIsha">--:--</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">QIBLA COMPASS</span>
+          <button class="secondary-btn" onclick="enableDeviceCompass()">Calibrate Compass</button>
+        </div>
+
+        <div class="qibla-box">
+          <div class="compass-ring">
+            <span class="compass-n">N</span>
+            <div class="qibla-needle" id="qiblaNeedle">
+              <span class="qibla-kaaba">🕋</span>
+            </div>
+          </div>
+          <div class="card-title" id="qiblaBearingText" style="font-size:16px;">Qibla: --°</div>
+          <p class="card-desc" id="kaabaDistanceText" style="margin-bottom:4px;">Distance to Kaaba: -- km</p>
+          <small id="compassHint" style="font-size:11px; color:#64748b;">Point top of phone toward North or tap Calibrate on mobile.</small>
+        </div>
+      </div>
+    </main>
+
+    <!-- 5. MORE & SUB-SCREENS -->
+    <main id="screen-more" class="screen">
+      <div id="moreMenuHub">
+        <div class="section-title">Explore DeenPlus Features</div>
+        <div class="more-grid">
+          <div class="more-card" onclick="openMoreFeature('Islamic Calendar')">
+            <div class="more-icon">📅</div>
+            <div class="more-info"><strong>Islamic Calendar</strong><span>Hijri, Ramadan & Eid</span></div>
+          </div>
+          <div class="more-card" onclick="openDuasScreen()">
+            <div class="more-icon">🤲</div>
+            <div class="more-info"><strong>Duas & Azkar</strong><span>Morning, Evening, Travel</span></div>
+          </div>
+          <div class="more-card" onclick="openHadithScreen()">
+            <div class="more-icon">📚</div>
+            <div class="more-info"><strong>Hadith Books</strong><span>Bukhari, Muslim & more</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Digital Tasbeeh')">
+            <div class="more-icon">📿</div>
+            <div class="more-info"><strong>Digital Tasbeeh</strong><span>Zikr counter & goals</span></div>
+          </div>
+          <div class="more-card" onclick="showScreen('prayer')">
+            <div class="more-icon">🧭</div>
+            <div class="more-info"><strong>Qibla Compass</strong><span>Kaaba direction & km</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Zakat Calculator')">
+            <div class="more-icon">🧮</div>
+            <div class="more-info"><strong>Zakat Calculator</strong><span>Cash, Gold, Silver</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Islamic Community')">
+            <div class="more-icon">🕌</div>
+            <div class="more-info"><strong>Community</strong><span>Q&A, Events, Notices</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Halal Places Finder')">
+            <div class="more-icon">🍽️</div>
+            <div class="more-info"><strong>Halal Finder</strong><span>Food, Books & Centres</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Wallpapers & Cards')">
+            <div class="more-icon">🖼️</div>
+            <div class="more-info"><strong>Media & Cards</strong><span>Wallpapers & Eid cards</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Account & Settings')">
+            <div class="more-icon">⚙️</div>
+            <div class="more-info"><strong>Account & App</strong><span>Login, Language, Theme</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Admin Dashboard')">
+            <div class="more-icon">🛡️</div>
+            <div class="more-info"><strong>Admin Panel</strong><span>Verify Masjids & Users</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DUAS & AZKAR VIEW -->
+      <div id="duasSubScreen" class="hidden">
+        <div class="quran-top-bar">
+          <button class="secondary-btn" onclick="backToMoreHub()">← Back</button>
+          <div class="section-title" style="margin:0;">Duas & Azkar</div>
+        </div>
+
+        <div class="filter-pills" id="duaCategoryPills">
+          <button class="pill-btn active" data-cat="All" onclick="setDuaCategory('All')">All</button>
+          <button class="pill-btn" data-cat="Morning" onclick="setDuaCategory('Morning')">Morning</button>
+          <button class="pill-btn" data-cat="Evening" onclick="setDuaCategory('Evening')">Evening</button>
+          <button class="pill-btn" data-cat="Sleeping" onclick="setDuaCategory('Sleeping')">Sleeping</button>
+          <button class="pill-btn" data-cat="Eating" onclick="setDuaCategory('Eating')">Eating</button>
+          <button class="pill-btn" data-cat="Travel" onclick="setDuaCategory('Travel')">Travel</button>
+        </div>
+
+        <div class="search-row" style="margin-bottom:12px;">
+          <input type="text" id="duaSearchInput" placeholder="Search Dua by title or meaning..." oninput="renderDuasList()" />
+        </div>
+
+        <div id="duasListContainer"></div>
+      </div>
+
+      <!-- HADITH COLLECTION VIEW -->
+      <div id="hadithSubScreen" class="hidden">
+        <div class="quran-top-bar">
+          <button class="secondary-btn" onclick="backToMoreHub()">← Back</button>
+          <select id="hadithLangSelect" class="lang-select" onchange="renderHadithList()">
+            <option value="en">English</option>
+            <option value="ur">Urdu</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </div>
+
+        <div class="filter-pills" id="hadithBookPills">
+          <button class="pill-btn active" data-book="All" onclick="setHadithBook('All')">All Books</button>
+          <button class="pill-btn" data-book="Sahih al-Bukhari" onclick="setHadithBook('Sahih al-Bukhari')">Bukhari</button>
+          <button class="pill-btn" data-book="Sahih Muslim" onclick="setHadithBook('Sahih Muslim')">Muslim</button>
+          <button class="pill-btn" data-book="Sunan Abu Dawood" onclick="setHadithBook('Sunan Abu Dawood')">Abu Dawood</button>
+          <button class="pill-btn" data-book="Jami at-Tirmidhi" onclick="setHadithBook('Jami at-Tirmidhi')">Tirmidhi</button>
+        </div>
+
+        <div class="search-row" style="margin-bottom:12px;">
+          <input type="text" id="hadithSearchInput" placeholder="Search Hadith by topic or words..." oninput="renderHadithList()" />
+        </div>
+
+        <div id="hadithListContainer"></div>
+      </div>
+    </main>
+
+    <!-- FIXED BOTTOM BAR -->
+    <nav class="bottom-nav" id="bottomNavBar">
+      <div class="nav-track" id="navTrack">
+        <button class="nav-btn active" data-s="home" onclick="handleNavClick('home')">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+          </div>
+          <span>Home</span>
+        </button>
+
+        <button class="nav-btn" data-s="quran" onclick="handleNavClick('quran')">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2V4z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8V4z"/></svg>
+          </div>
+          <span>Quran</span>
+        </button>
+
+        <button class="nav-btn" data-s="mosques" onclick="handleNavClick('mosques')">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><path d="M12 21s-6-5.33-6-11a6 6 0 1 1 12 0c0 5.67-6 11-6 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          </div>
+          <span>Mosques</span>
+        </button>
+
+        <button class="nav-btn" data-s="prayer" onclick="handleNavClick('prayer')">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          </div>
+          <span>Prayer</span>
+        </button>
+
+        <button class="nav-btn" data-s="more" onclick="handleNavClick('more')">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </div>
+          <span>More</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    var navWasDragged = false;
+
+    function handleNavClick(name) {
+      if (navWasDragged) {
+        navWasDragged = false;
+        return;
+      }
+      if (typeof showScreen === "function") {
+        showScreen(name);
+      }
+    }
+
+    function initCircularNavOptions() {
+      var nav = document.getElementById("bottomNavBar");
+      var track = document.getElementById("navTrack");
+      if (!nav || !track) return;
+
+      nav.style.touchAction = "none";
+
+      var buttons = Array.from(track.querySelectorAll(".nav-btn"));
+      var count = buttons.length;
+      if (count === 0) return;
+
+      var animFrame = null;
+      var offsetX = 0;
+
+      function getLayout() {
+        var barWidth = nav.clientWidth || nav.getBoundingClientRect().width || window.innerWidth || 440;
+        var sidePad = 8;
+        var usable = Math.max(200, barWidth - sidePad * 2);
+        var step = usable / count;
+        var itemWidth = Math.max(54, Math.min(76, Math.floor(step - 6)));
+        var slotOffset = (step - itemWidth) / 2;
+        var totalCycle = step * count;
+        return {
+          sidePad: sidePad,
+          step: step,
+          itemWidth: itemWidth,
+          slotOffset: slotOffset,
+          totalCycle: totalCycle
+        };
+      }
+
+      function modPos(val, m) {
+        return ((val % m) + m) % m;
+      }
+
+      function renderPositions() {
+        var lay = getLayout();
+        for (var i = 0; i < count; i++) {
+          var pos = modPos(i * lay.step + offsetX, lay.totalCycle);
+          var x = lay.sidePad + pos + lay.slotOffset;
+          buttons[i].style.display = "flex";
+          buttons[i].style.visibility = "visible";
+          buttons[i].style.opacity = "1";
+          buttons[i].style.width = lay.itemWidth + "px";
+          buttons[i].style.transform = "translate3d(" + x.toFixed(2) + "px, 0, 0)";
+        }
+      }
+
+      function settleBack(lastDx) {
+        if (animFrame) cancelAnimationFrame(animFrame);
+        var lay = getLayout();
+        var cycle = lay.totalCycle;
+        var startVal = offsetX;
+        var targetVal = 0;
+
+        if (Math.abs(lastDx) > 25) {
+          targetVal = lastDx < 0 ? -cycle : cycle;
+          if (Math.abs(offsetX) > cycle * 0.6) {
+            targetVal = Math.round(offsetX / cycle) * cycle;
+          }
+        }
+
+        var distance = targetVal - startVal;
+        var duration = 380;
+        var startTime = null;
+
+        function animate(now) {
+          if (!startTime) startTime = now;
+          var t = Math.min(1, (now - startTime) / duration);
+          var ease = 1 - Math.pow(1 - t, 3);
+          offsetX = startVal + distance * ease;
+          renderPositions();
+          if (t < 1) {
+            animFrame = requestAnimationFrame(animate);
+          } else {
+            offsetX = 0;
+            renderPositions();
+            animFrame = null;
+          }
+        }
+
+        animFrame = requestAnimationFrame(animate);
+      }
+
+      var isDown = false;
+      var startX = 0;
+      var startOffset = 0;
+      var dx = 0;
+
+      function extractX(e) {
+        if (e.touches && e.touches.length > 0) return e.touches[0].clientX;
+        if (e.changedTouches && e.changedTouches.length > 0) return e.changedTouches[0].clientX;
+        return typeof e.clientX === "number" ? e.clientX : 0;
+      }
+
+      function startDrag(e) {
+        if (animFrame) cancelAnimationFrame(animFrame);
+        isDown = true;
+        navWasDragged = false;
+        startX = extractX(e);
+        startOffset = offsetX;
+        dx = 0;
+      }
+
+      function moveDrag(e) {
+        if (!isDown) return;
+        dx = extractX(e) - startX;
+        if (Math.abs(dx) > 8) {
+          navWasDragged = true;
+          if (e.cancelable) e.preventDefault();
+        }
+        offsetX = startOffset + dx;
+        renderPositions();
+      }
+
+      function endDrag() {
+        if (!isDown) return;
+        isDown = false;
+        var dragged = navWasDragged;
+        settleBack(dragged ? dx : 0);
+        setTimeout(function () {
+          navWasDragged = false;
+        }, 50);
+      }
+
+      nav.addEventListener("touchstart", startDrag, { passive: true });
+      window.addEventListener("touchmove", moveDrag, { passive: false });
+      window.addEventListener("touchend", endDrag, { passive: true });
+      window.addEventListener("touchcancel", endDrag, { passive: true });
+
+      nav.addEventListener("mousedown", function (e) {
+        if (e.button !== 0) return;
+        startDrag(e);
+      });
+      window.addEventListener("mousemove", function (e) {
+        if (!isDown) return;
+        moveDrag(e);
+      });
+      window.addEventListener("mouseup", function () {
+        if (!isDown) return;
+        endDrag();
+      });
+
+      window.addEventListener("resize", renderPositions);
+      window.addEventListener("orientationchange", renderPositions);
+      renderPositions();
+    }
+
+    initCircularNavOptions();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
