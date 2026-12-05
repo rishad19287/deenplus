@@ -1,1 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DeenPlus</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">🕌</div>
+        <div>
+          <div class="brand-title">DeenPlus</div>
+          <div class="brand-sub" id="headerLocSub">Ghaziabad, India • Global</div>
+        </div>
+      </div>
+      <button class="loc-chip" onclick="detectPrayerGPS()">📍 GPS</button>
+    </header>
 
+    <!-- 1. HOME -->
+    <main id="screen-home" class="screen active">
+      <div class="prayer-hero">
+        <div class="date-row">
+          <span id="gregDate">Loading date...</span>
+          <span class="hijri-pill" id="hijriDate">Hijri Calendar</span>
+        </div>
+
+        <div class="next-prayer-row">
+          <div>
+            <div class="next-label">Next Prayer</div>
+            <div class="next-name" id="nextPrayerName">Loading...</div>
+          </div>
+          <div class="countdown-box">
+            <div class="next-label">Starts In</div>
+            <div class="countdown-time" id="prayerCountdown">--:--:--</div>
+          </div>
+        </div>
+
+        <div class="mini-timings" id="homeMiniTimings">
+          <div class="mini-slot"><span>Fajr</span><strong id="mFajr">--:--</strong></div>
+          <div class="mini-slot"><span>Dhuhr</span><strong id="mDhuhr">--:--</strong></div>
+          <div class="mini-slot"><span>Asr</span><strong id="mAsr">--:--</strong></div>
+          <div class="mini-slot"><span>Maghrib</span><strong id="mMaghrib">--:--</strong></div>
+          <div class="mini-slot"><span>Isha</span><strong id="mIsha">--:--</strong></div>
+        </div>
+      </div>
+
+      <div id="homeLastReadBanner" class="last-read-banner hidden" onclick="resumeLastRead()">
+        <span id="homeLastReadLabel">Continue Reading Quran</span>
+        <span>Resume →</span>
+      </div>
+
+      <div class="reminder-card">
+        <span id="homeReminderText">Islamic reminder</span>
+        <button onclick="dpNextReminder(1)">Next</button>
+      </div>
+
+      <div id="homeNearest"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">MOSQUE FINDER</span>
+        </div>
+        <div class="card-title">Find Your Nearest Masjid</div>
+        <p class="card-desc">Search nearby masjids by city, area, or PIN code.</p>
+        <div class="search-row">
+          <input type="text" id="homeSearchBox" placeholder="City, area, postal code..." />
+          <button class="primary-btn" onclick="goSearch()">Search →</button>
+        </div>
+      </div>
+
+      <div class="section-title">Quick Access</div>
+      <div class="quick-grid">
+        <div class="quick-item" onclick="showScreen('quran')">
+          <div class="quick-icon">📖</div>
+          <span>Quran</span>
+        </div>
+        <div class="quick-item" onclick="showScreen('mosques')">
+          <div class="quick-icon">🕌</div>
+          <span>Mosques</span>
+        </div>
+        <div class="quick-item" onclick="openTasbeehScreen()">
+          <div class="quick-icon">📿</div>
+          <span>Tasbeeh</span>
+        </div>
+        <div class="quick-item" onclick="openDuasScreen()">
+          <div class="quick-icon">🤲</div>
+          <span>Duas</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">DAILY QURAN VERSE</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="quote-ref" id="dailyVerseRef">Surah Ash-Sharh 94:6</span>
+            <button class="secondary-btn" onclick="cycleDailyHighlights()">Next</button>
+          </div>
+        </div>
+        <div class="arabic-text" id="dailyVerseArabic">إِنَّ مَعَ الْعُسْرِ يُسْرًا</div>
+        <p class="quote-text" id="dailyVerseText">For indeed, with hardship [will be] ease.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">DAILY HADITH</span>
+          <span class="quote-ref" id="dailyHadithRef">Sahih al-Bukhari</span>
+        </div>
+        <p class="quote-text" id="dailyHadithText">"Actions are judged by intentions, and every person will get what they intended."</p>
+      </div>
+    </main>
+
+    <!-- 2. QURAN KAREEM -->
+    <main id="screen-quran" class="screen">
+      <div id="quranIndexView">
+        <div class="quran-top-bar">
+          <div class="section-title" style="margin:0;">Quran Kareem (114 Surahs)</div>
+          <select id="quranLangSelect" class="lang-select" onchange="changeQuranLang()">
+            <option value="en">English</option>
+            <option value="ur">Urdu</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </div>
+
+        <div id="lastReadBanner" class="last-read-banner hidden" onclick="resumeLastRead()">
+          <span id="lastReadLabel">Last Read: Surah Al-Fatihah (1)</span>
+          <span>Resume →</span>
+        </div>
+
+        <div class="search-row" style="margin-bottom:12px;">
+          <input
+            type="text"
+            id="surahSearchInput"
+            placeholder="Search Surah by name or number (1-114)..."
+            oninput="renderSurahList()"
+          />
+        </div>
+
+        <div id="surahListContainer"></div>
+      </div>
+
+      <div id="quranReaderView" class="hidden">
+        <div class="quran-top-bar">
+          <button class="secondary-btn" onclick="backToSurahIndex()">← All Surahs</button>
+          <select id="readerLangSelect" class="lang-select" onchange="syncReaderLang()">
+            <option value="en">English</option>
+            <option value="ur">Urdu</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </div>
+
+        <div class="card" style="padding:12px 14px;">
+          <div class="card-title" id="readerSurahTitle" style="margin-bottom:2px;">Surah</div>
+          <div class="card-desc" id="readerSurahMeta" style="margin-bottom:8px;">Verses</div>
+          <div class="search-row">
+            <input
+              type="text"
+              id="ayahSearchInput"
+              placeholder="Search word or ayah number in this Surah..."
+              oninput="renderSurahVerses()"
+            />
+          </div>
+        </div>
+
+        <audio id="quranAudioPlayer" controls style="width:100%; margin-bottom:12px; height:36px;"></audio>
+        <div id="ayahListContainer"></div>
+      </div>
+    </main>
+
+    <!-- 3. MOSQUES -->
+    <main id="screen-mosques" class="screen">
+      <div class="mosque-toolbar">
+        <button class="gps-btn" onclick="detectNearbyMosques()">📍 Near Me (GPS)</button>
+        <button class="add-mosque-btn" onclick="toggleMosqueForm()">+ Add Masjid</button>
+      </div>
+
+      <button class="secondary-btn" style="width:100%;margin-bottom:10px;" onclick="openDonationHistory()">🧾 My Chanda History</button>
+
+      <form id="mosqueForm" class="form-box hidden" onsubmit="saveNewMosque(event)">
+        <div class="card-title" style="font-size:15px; margin-bottom:10px;">Add Missing Masjid</div>
+        <input type="text" id="mName" placeholder="Masjid Name *" required />
+        <input type="text" id="mArea" placeholder="Area / Street / Locality *" required />
+        <div class="two-col">
+          <input type="text" id="mCity" placeholder="City *" required />
+          <input type="text" id="mCountry" placeholder="Country (e.g. India, UAE, UK) *" required />
+        </div>
+        <div class="two-col">
+          <input type="text" id="mPin" placeholder="Postal / PIN Code" />
+          <input type="text" id="mJummah" placeholder="Jummah (e.g. 1:15 PM)" />
+        </div>
+
+        <div class="chips-row">
+          <label class="facility-chip"><input type="checkbox" value="Wudu Area" checked />Wudu</label>
+          <label class="facility-chip"><input type="checkbox" value="Ladies Space" />Ladies</label>
+          <label class="facility-chip"><input type="checkbox" value="AC Hall" />AC</label>
+          <label class="facility-chip"><input type="checkbox" value="Parking" />Parking</label>
+        </div>
+
+        <div class="two-col">
+          <button type="submit" class="primary-btn">Save Masjid</button>
+          <button type="button" class="report-btn" onclick="toggleMosqueForm(false)">Cancel</button>
+        </div>
+      </form>
+
+      <div class="search-row" style="margin-bottom:12px;">
+        <input
+          type="text"
+          id="mosqueSearchInput"
+          placeholder="Search masjid, city, country or PIN..."
+          oninput="renderMosqueList()"
+        />
+      </div>
+
+      <div class="filter-pills" id="mosqueFilters"></div>
+      <div id="gpsStatus" style="font-size:11px; color:#136f47; margin-bottom:10px; font-weight:600;"></div>
+      <div id="mosqueListContainer"></div>
+    </main>
+
+    <!-- 4. PRAYER & QIBLA -->
+    <main id="screen-prayer" class="screen">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">LIVE PRAYER TIMES</span>
+          <span class="quote-ref" id="prayerLocationLabel">Ghaziabad, India</span>
+        </div>
+
+        <div class="search-row" style="margin-bottom:12px;">
+          <input type="text" id="prayerCityInput" class="city-input" placeholder="City & Country (e.g. Dubai, UAE)" />
+          <button class="primary-btn" onclick="fetchPrayerByCity()">Update</button>
+        </div>
+
+        <div class="prayer-table" id="prayerTimingsList">
+          <div class="prayer-row"><span>Fajr</span><strong id="pFajr">--:--</strong></div>
+          <div class="prayer-row"><span>Sunrise</span><strong id="pSunrise">--:--</strong></div>
+          <div class="prayer-row"><span>Dhuhr</span><strong id="pDhuhr">--:--</strong></div>
+          <div class="prayer-row"><span>Asr</span><strong id="pAsr">--:--</strong></div>
+          <div class="prayer-row"><span>Maghrib</span><strong id="pMaghrib">--:--</strong></div>
+          <div class="prayer-row"><span>Isha</span><strong id="pIsha">--:--</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">QIBLA COMPASS</span>
+          <button class="secondary-btn" onclick="enableDeviceCompass()">Calibrate Compass</button>
+        </div>
+
+        <div class="qibla-box">
+          <div class="compass-ring">
+            <span class="compass-n">N</span>
+            <div class="qibla-needle" id="qiblaNeedle">
+              <span class="qibla-kaaba">🕋</span>
+            </div>
+          </div>
+          <div class="card-title" id="qiblaBearingText" style="font-size:16px;">Qibla: --°</div>
+          <p class="card-desc" id="kaabaDistanceText" style="margin-bottom:4px;">Distance to Kaaba: -- km</p>
+          <small id="compassHint" style="font-size:11px; color:#64748b;">Point top of phone toward North or tap Calibrate on mobile.</small>
+        </div>
+      </div>
+    </main>
+
+    <!-- 5. MORE & SUB-SCREENS -->
+    <main id="screen-more" class="screen">
+      <div id="moreMenuHub">
+        <div class="section-title">Explore DeenPlus Features</div>
+        <div class="more-grid">
+          <div class="more-card" onclick="openMoreFeature('Islamic Calendar')">
+            <div class="more-icon">📅</div>
+            <div class="more-info"><strong>Islamic Calendar</strong><span>Hijri, Ramadan & Eid</span></div>
+          </div>
+          <div class="more-card" onclick="openDuasScreen()">
+            <div class="more-icon">🤲</div>
+            <div class="more-info"><strong>Duas & Azkar</strong><span>Morning, Evening, Travel</span></div>
+          </div>
+          <div class="more-card" onclick="openHadithScreen()">
+            <div class="more-icon">📚</div>
+            <div class="more-info"><strong>Hadith Books</strong><span>Bukhari, Muslim & more</span></div>
+          </div>
+          <div class="more-card" onclick="openTasbeehScreen()">
+            <div class="more-icon">📿</div>
+            <div class="more-info"><strong>Digital Tasbeeh</strong><span>Zikr counter & sets</span></div>
+          </div>
+          <div class="more-card" onclick="showScreen('prayer')">
+            <div class="more-icon">🧭</div>
+            <div class="more-info"><strong>Qibla Compass</strong><span>Kaaba direction & km</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Zakat Calculator')">
+            <div class="more-icon">🧮</div>
+            <div class="more-info"><strong>Zakat Calculator</strong><span>Cash, Gold, Silver</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Islamic Community')">
+            <div class="more-icon">🕌</div>
+            <div class="more-info"><strong>Community</strong><span>Q&A, Events, Notices</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Halal Places Finder')">
+            <div class="more-icon">🍽️</div>
+            <div class="more-info"><strong>Halal Finder</strong><span>Food, Books & Centres</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Wallpapers & Cards')">
+            <div class="more-icon">🖼️</div>
+            <div class="more-info"><strong>Media & Cards</strong><span>Wallpapers & Eid cards</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Islamic Learning Academy')">
+            <div class="more-icon">🎓</div>
+            <div class="more-info"><strong>Learning Academy</strong><span>Namaz, Wuzu, Quiz, Kids</span></div>
+          </div>
+          <div class="more-card" onclick="openMoreFeature('Account & Settings')">
+            <div class="more-icon">⚙️</div>
+            <div class="more-info"><strong>Account & App</strong><span>Profile, Theme, Support</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GENERIC FEATURE SCREEN (Calendar, Zakat, Community, Halal, Media, Academy, Settings) -->
+      <div id="featureSubScreen" class="hidden">
+        <div class="feature-top">
+          <button class="secondary-btn" onclick="backToMoreHub()">← Back</button>
+          <div class="section-title" id="featureTitle" style="margin:0;"></div>
+        </div>
+        <div id="featureBody"></div>
+      </div>
+
+      <!-- DUAS & AZKAR VIEW -->
+      <div id="duasSubScreen" class="hidden">
+        <div class="quran-top-bar">
+          <button class="secondary-btn" onclick="backToMoreHub()">← Back</button>
+          <div class="section-title" style="margin:0;">Duas & Azkar</div>
+        </div>
+
+        <div class="filter-pills" id="duaCategoryPills">
+          <button class="pill-btn active" data-cat="All" onclick="setDuaCategory('All')">All</button>
+          <button class="pill-btn" data-cat="Morning" onclick="setDuaCategory('Morning')">Morning</button>
+          <button class="pill-btn" data-cat="Evening" onclick="setDuaCategory('Evening')">Evening</button>
+          <button class="pill-btn" data-cat="Sleeping" onclick="setDuaCategory('Sleeping')">Sleeping</button>
+          <button class="pill-btn" data-cat="Eating" onclick="setDuaCategory('Eating')">Eating</button>
+          <button class="pill-btn" data-cat="Travel" onclick="setDuaCategory('Travel')">Travel</button>
+        </div>
+
+        <div class="search-row" style="margin-bottom:12px;">
+          <input type="text" id="duaSearchInput" placeholder="Search Dua by title or meaning..." oninput="renderDuasList()" />
+        </div>
+
+        <div id="duasListContainer"></div>
+      </div>
+
+      <!-- HADITH COLLECTION VIEW -->
+      <div id="hadithSubScreen" class="hidden">
+        <div class="quran-top-bar">
+          <button class="secondary-btn" onclick="backToMoreHub()">← Back</button>
+          <select id="hadithLangSelect" class="lang-select" onchange="renderHadithList()">
+            <option value="en">English</option>
+            <option value="ur">Urdu</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </div>
+
+        <div class="filter-pills" id="hadithBookPills">
+          <button class="pill-btn active" data-book="All" onclick="setHadithBook('All')">All Books</button>
+          <button class="pill-btn" data-book="Sahih al-Bukhari" onclick="setHadithBook('Sahih al-Bukhari')">Bukhari</button>
+          <button class="pill-btn" data-book="Sahih Muslim" onclick="setHadithBook('Sahih Muslim')">Muslim</button>
+          <button class="pill-btn" data-book="Sunan Abu Dawood" onclick="setHadithBook('Sunan Abu Dawood')">Abu Dawood</button>
+          <button class="pill-btn" data-book="Jami at-Tirmidhi" onclick="setHadithBook('Jami at-Tirmidhi')">Tirmidhi</button>
+        </div>
+
+        <div class="search-row" style="margin-bottom:12px;">
+          <input type="text" id="hadithSearchInput" placeholder="Search Hadith by topic or words..." oninput="renderHadithList()" />
+        </div>
+
+        <div id="hadithListContainer"></div>
+      </div>
+
+      <!-- DIGITAL TASBEEH VIEW -->
+      <div id="tasbeehSubScreen" class="hidden">
+        <div class="quran-top-bar">
+          <button class="secondary-btn" onclick="backToMoreHub()">← Back</button>
+          <div class="section-title" style="margin:0;">Digital Tasbeeh</div>
+          <button class="report-btn" onclick="resetTasbeeh()">Reset</button>
+        </div>
+
+        <p class="tasbeeh-subtitle">Tap the beads or button to count your dhikr. Free, no sign-up.</p>
+
+        <!-- Active Dhikr Header Card -->
+        <div class="tasbeeh-active-header">
+          <div class="tasbeeh-active-left">
+            <div class="tasbeeh-badge-icon">✳</div>
+            <div>
+              <div class="tasbeeh-active-name" id="tbActiveTitle">SubhanAllah</div>
+              <div class="tasbeeh-active-sub" id="tbActiveMeaning">Glory be to Allah</div>
+            </div>
+          </div>
+          <button class="tasbeeh-read-btn" id="tbReadBtn" onclick="toggleTasbeehRead()">📖 Read ▾</button>
+        </div>
+
+        <!-- Expandable Read Details -->
+        <div class="tasbeeh-read-panel hidden" id="tbReadPanel">
+          <div class="arabic-text" id="tbReadArabic" style="font-size:21px; margin:0 0 6px;">سُبْحَانَ اللَّهِ</div>
+          <div class="translit-text" id="tbReadTranslit">SubhanAllah</div>
+          <div class="quote-text" id="tbReadMeaning" style="margin-bottom:4px;">Glory be to Allah</div>
+          <div class="quote-ref" id="tbReadRef">Sahih Muslim 597</div>
+        </div>
+
+        <!-- Quick Status Pills -->
+        <div class="tasbeeh-status-row">
+          <button class="tasbeeh-meta-pill" id="tbContextPill" onclick="cycleTasbeehContext()">🌙 After Salah</button>
+          <button class="tasbeeh-meta-pill" id="tbSoundPill" onclick="toggleTasbeehSound()">🔊 Sound on</button>
+          <span class="tasbeeh-streak-pill" id="tbStreakPill">☀ Streak · 1 day</span>
+        </div>
+
+        <!-- Circular Tasbeeh Bead Ring -->
+        <div class="tasbeeh-ring-wrap">
+          <div class="tasbeeh-ring-stage" id="tbBeadRing" onclick="incrementTasbeeh()">
+            <div class="tasbeeh-center-dial">
+              <div class="tasbeeh-count-num" id="tbCountDisplay">0</div>
+              <div class="tasbeeh-of-target" id="tbTargetDisplay">of 33</div>
+              <div class="tasbeeh-set-info" id="tbSetDisplay">Single Dhikr</div>
+              <div class="tasbeeh-dial-arabic" id="tbDialArabic">سُبْحَانَ اللَّهِ</div>
+              <div class="tasbeeh-dial-label" id="tbDialLabel">SubhanAllah</div>
+            </div>
+          </div>
+          <div class="tasbeeh-tassel">
+            <div class="tasbeeh-tassel-cap"></div>
+            <div class="tasbeeh-tassel-fringe"></div>
+          </div>
+        </div>
+
+        <!-- Primary Tap Button & Benefit Note -->
+        <div class="tasbeeh-cta-wrap">
+          <button class="tasbeeh-tap-btn" onclick="incrementTasbeeh()">◉ Tap to count</button>
+        </div>
+        <p class="tasbeeh-benefit-note" id="tbBenefitNote">A tree is planted for you in Jannah · Ibn Majah 3807</p>
+
+        <!-- Choose Dhikr Section -->
+        <div class="card tasbeeh-picker-card">
+          <div class="tasbeeh-picker-top">
+            <div class="card-title" style="font-size:16px; margin:0;">Choose dhikr</div>
+            <button class="secondary-btn" onclick="toggleCustomDhikrForm()">+ Add your own dhikr</button>
+          </div>
+
+          <div class="search-row" style="margin-bottom:10px;">
+            <input
+              type="text"
+              id="tbSearchInput"
+              placeholder="Search SubhanAllah, istighfar, salawat..."
+              oninput="renderTasbeehLibrary()"
+            />
+          </div>
+
+          <div class="filter-pills" id="tbCategoryPills">
+            <button class="pill-btn active" data-tbcat="All" onclick="setTasbeehCategory('All')">All</button>
+            <button class="pill-btn" data-tbcat="Sets" onclick="setTasbeehCategory('Sets')">Sets</button>
+            <button class="pill-btn" data-tbcat="After Salah" onclick="setTasbeehCategory('After Salah')">After Salah</button>
+            <button class="pill-btn" data-tbcat="Morning & Evening" onclick="setTasbeehCategory('Morning & Evening')">Morning & Evening</button>
+            <button class="pill-btn" data-tbcat="Before Sleep" onclick="setTasbeehCategory('Before Sleep')">Before Sleep</button>
+            <button class="pill-btn" data-tbcat="General" onclick="setTasbeehCategory('General')">General</button>
+            <button class="pill-btn" data-tbcat="Duas" onclick="setTasbeehCategory('Duas')">Duas</button>
+            <button class="pill-btn" data-tbcat="99 Names" onclick="setTasbeehCategory('99 Names')">99 Names</button>
+            <button class="pill-btn" data-tbcat="My Dhikr" onclick="setTasbeehCategory('My Dhikr')">My Dhikr</button>
+          </div>
+
+          <!-- Custom Dhikr Form -->
+          <form id="tbCustomForm" class="form-box hidden" style="margin-bottom:12px;" onsubmit="saveCustomDhikr(event)">
+            <div class="card-title" style="font-size:14px; margin-bottom:8px;">+ Add your own dhikr</div>
+            <input type="text" id="tbCustomTitle" placeholder="Dhikr title (e.g. Ya Hayyu Ya Qayyum) *" required />
+            <input type="text" id="tbCustomArabic" placeholder="Arabic text (optional)" />
+            <div class="two-col">
+              <input type="text" id="tbCustomMeaning" placeholder="Meaning / Translation" />
+              <input type="number" id="tbCustomGoal" placeholder="Target (e.g. 33)" min="1" value="33" />
+            </div>
+            <div class="two-col">
+              <button type="submit" class="primary-btn">Save & Select</button>
+              <button type="button" class="report-btn" onclick="toggleCustomDhikrForm(false)">Cancel</button>
+            </div>
+          </form>
+
+          <div id="tasbeehLibraryList"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- FIXED BOTTOM BAR -->
+    <nav class="bottom-nav" id="bottomNavBar">
+      <div class="nav-track" id="navTrack">
+        <button class="nav-btn active" data-s="home" onclick="handleNavClick('home', this)">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+          </div>
+          <span>Home</span>
+        </button>
+
+        <button class="nav-btn" data-s="quran" onclick="handleNavClick('quran', this)">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2V4z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8V4z"/></svg>
+          </div>
+          <span>Quran</span>
+        </button>
+
+        <button class="nav-btn" data-s="mosques" onclick="handleNavClick('mosques', this)">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><path d="M12 21s-6-5.33-6-11a6 6 0 1 1 12 0c0 5.67-6 11-6 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          </div>
+          <span>Mosques</span>
+        </button>
+
+        <button class="nav-btn" data-s="prayer" onclick="handleNavClick('prayer', this)">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          </div>
+          <span>Prayer</span>
+        </button>
+
+        <button class="nav-btn" data-s="more" onclick="handleNavClick('more', this)">
+          <div class="nav-pill">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </div>
+          <span>More</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="dpModal" class="dp-modal hidden" onclick="if(event.target===this)closeDpModal()"><div class="dp-sheet" id="dpSheet"></div></div>
+  <div id="dpToast" class="dp-toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
