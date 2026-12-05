@@ -923,6 +923,9 @@ function backToMoreHub() {
   var duas = document.getElementById("duasSubScreen");
   var hadith = document.getElementById("hadithSubScreen");
   var tasbeeh = document.getElementById("tasbeehSubScreen");
+  var feat = document.getElementById("featureSubScreen");
+  if (feat) feat.classList.add("hidden");
+  if (window._calTimer) { clearInterval(window._calTimer); window._calTimer = null; }
   if (hub) hub.classList.remove("hidden");
   if (duas) duas.classList.add("hidden");
   if (hadith) hadith.classList.add("hidden");
@@ -1790,16 +1793,6 @@ function goSearch() {
   showScreen("mosques");
 }
 
-function toggleMosqueForm(force) {
-  var form = document.getElementById("mosqueForm");
-  if (!form) return;
-  if (typeof force === "boolean") {
-    form.classList.toggle("hidden", !force);
-  } else {
-    form.classList.toggle("hidden");
-  }
-}
-
 function calcDistanceKm(lat1, lon1, lat2, lon2) {
   var R = 6371;
   var dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -1928,7 +1921,7 @@ function fetchPrayerByCoords(lat, lng, labelText) {
     encodeURIComponent(lat) +
     "&longitude=" +
     encodeURIComponent(lng) +
-    "&method=1";
+    "&method=1&school=" + dpAsrSchool();
 
   fetch(url)
     .then(function (res) {
@@ -1959,7 +1952,7 @@ function fetchPrayerByCity() {
     "https://api.aladhan.com/v1/timingsByCity?city=" +
     encodeURIComponent(city) +
     (country ? "&country=" + encodeURIComponent(country) : "") +
-    "&method=1";
+    "&method=1&school=" + dpAsrSchool();
 
   fetch(url)
     .then(function (res) {
@@ -1993,26 +1986,6 @@ function detectPrayerGPS() {
     },
     function () {
       alert("Location permission denied.");
-    }
-  );
-}
-
-function detectNearbyMosques() {
-  var statusEl = document.getElementById("gpsStatus");
-  if (!navigator.geolocation) {
-    if (statusEl) statusEl.textContent = "GPS not supported on this device.";
-    return;
-  }
-  if (statusEl) statusEl.textContent = "Detecting your GPS location...";
-  navigator.geolocation.getCurrentPosition(
-    function (pos) {
-      userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      if (statusEl) statusEl.textContent = "Showing nearest masjids first based on your GPS.";
-      fetchPrayerByCoords(userCoords.lat, userCoords.lng, "My GPS Location");
-      renderMosqueList();
-    },
-    function () {
-      if (statusEl) statusEl.textContent = "Location permission denied. Search by city or country below.";
     }
   );
 }
@@ -2053,97 +2026,6 @@ function saveNewMosque(event) {
   renderMosqueList();
 }
 
-function reportMosque(mosqueName) {
-  var reason = prompt("What info is incorrect for " + mosqueName + "? (e.g. Wrong Jummah time / Closed)");
-  if (reason && reason.trim()) {
-    alert("Thank you! Report submitted for Admin review.");
-  }
-}
-
-function renderMosqueList() {
-  var container = document.getElementById("mosqueListContainer");
-  var searchEl = document.getElementById("mosqueSearchInput");
-  if (!container) return;
-
-  var q = (searchEl ? searchEl.value : "").trim().toLowerCase();
-  var list = loadMosques().slice();
-
-  if (userCoords) {
-    list.forEach(function (m) {
-      if (typeof m.lat === "number" && typeof m.lng === "number") {
-        m._dist = calcDistanceKm(userCoords.lat, userCoords.lng, m.lat, m.lng);
-      } else {
-        m._dist = 99999;
-      }
-    });
-    list.sort(function (a, b) {
-      return a._dist - b._dist;
-    });
-  }
-
-  var filtered = list.filter(function (m) {
-    return [m.name, m.area, m.city, m.country, m.pin].some(function (val) {
-      return String(val).toLowerCase().indexOf(q) !== -1;
-    });
-  });
-
-  var mapsFallbackUrl =
-    "https://www.google.com/maps/search/?api=1&query=" +
-    encodeURIComponent(q ? "Masjid near " + q : "Masjid near me");
-
-  if (filtered.length === 0) {
-    container.innerHTML =
-      '<div class="card" style="text-align:center;">' +
-      '<div class="card-title" style="font-size:15px;">No local listing found yet</div>' +
-      '<p class="card-desc">Add this masjid to DeenPlus or find it live on Google Maps.</p>' +
-      '<a class="dir-btn" href="' + mapsFallbackUrl + '" target="_blank" rel="noopener noreferrer">Open Google Maps Nearby →</a>' +
-      "</div>";
-    return;
-  }
-
-  container.innerHTML =
-    filtered
-      .map(function (m) {
-        var distLabel =
-          typeof m._dist === "number" && m._dist < 500
-            ? m._dist.toFixed(1) + " km away"
-            : m.verified
-            ? "Verified"
-            : "Community";
-
-        var dirQuery = encodeURIComponent(m.name + ", " + m.area + ", " + m.city + ", " + m.country);
-        var dirUrl = "https://www.google.com/maps/search/?api=1&query=" + dirQuery;
-
-        var tagsHtml = (m.facilities || [])
-          .map(function (f) {
-            return '<span class="mini-tag">' + f + "</span>";
-          })
-          .join("");
-
-        return (
-          '<div class="masjid-card">' +
-            '<div class="masjid-head">' +
-              '<div class="masjid-title">' + m.name + "</div>" +
-              '<span class="dist-badge">' + distLabel + "</span>" +
-            "</div>" +
-            '<div class="masjid-loc">' + m.area + ", " + m.city + ", " + m.country + " • Jummah: <b>" + m.jumuah + "</b></div>" +
-            '<div class="tags-list">' + tagsHtml + "</div>" +
-            '<div class="masjid-actions">' +
-              '<a class="dir-btn" href="' + dirUrl + '" target="_blank" rel="noopener noreferrer">Directions →</a>' +
-              '<button class="report-btn" onclick="reportMosque(\'' + m.name.replace(/'/g, "") + '\')">Report Info</button>' +
-            "</div>" +
-          "</div>"
-        );
-      })
-      .join("") +
-    '<div style="text-align:center; margin-top:8px;">' +
-      '<a href="' + mapsFallbackUrl + '" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:#136f47; font-weight:700; text-decoration:none;">See more mosques on Google Maps ↗</a>' +
-    "</div>";
-}
-
-function openMoreFeature(featureName) {
-  alert(featureName + " — agle steps mein poora screen banayenge!");
-}
 
 function setTodayDates() {
   var now = new Date();
@@ -2372,7 +2254,1378 @@ renderDailyHighlights();
 applyTimingsToUI(currentTimings, null, "Ghaziabad, India");
 fetchPrayerByCoords(userCoords.lat, userCoords.lng, "Ghaziabad, India");
 startPrayerCountdown();
-renderMosqueList();
 renderLastReadBanner();
 renderSurahList();
 initCircularNavOptions();
+
+
+/* =====================================================================
+   DEENPLUS v3 FEATURE MODULES
+   Chanda, Calendar, Zakat, Community, Halal, Media, Academy, Settings
+   ===================================================================== */
+var DP = {
+  don: "deenplus_donations_v1", zak: "deenplus_zakat_v1", com: "deenplus_community_v1",
+  halal: "deenplus_halal_v1", rep: "deenplus_reports_v1", set: "deenplus_settings_v1",
+  fb: "deenplus_feedback_v1", quiz: "deenplus_quiz_best_v1"
+};
+function dpGet(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
+function dpSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function dpEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function dpMoney(n) { return "₹" + (Math.round(n * 100) / 100).toLocaleString("en-IN"); }
+function dpSettings() {
+  var d = { name: "", lang: "en", theme: "light", notif: false, premium: false, adsOn: true, sponsored: true, silver: "", upi: "" };
+  var s = dpGet(DP.set, {});
+  for (var k in s) d[k] = s[k];
+  return d;
+}
+function dpAsrSchool() {
+  // reads storage directly: this runs during startup, before the settings helpers below are initialised
+  try { return JSON.parse(localStorage.getItem("deenplus_settings_v1") || "{}").asr === "hanafi" ? 1 : 0; } catch (e) { return 0; }
+}
+function dpSaveSetting(k, v) { var s = dpSettings(); s[k] = v; dpSet(DP.set, s); }
+function dpToast(m) {
+  var t = document.getElementById("dpToast");
+  if (!t) return;
+  t.textContent = m; t.classList.add("show");
+  clearTimeout(dpToast._t);
+  dpToast._t = setTimeout(function () { t.classList.remove("show"); }, 2200);
+}
+function openDpModal(html) {
+  document.getElementById("dpSheet").innerHTML = html;
+  document.getElementById("dpModal").classList.remove("hidden");
+}
+function closeDpModal() {
+  document.getElementById("dpModal").classList.add("hidden");
+  if (window._dpTimer) { clearInterval(window._dpTimer); window._dpTimer = null; }
+}
+function dpModalHead(t) { return '<div class="dp-h"><b>' + t + '</b><button class="dp-x" onclick="closeDpModal()">✕</button></div>'; }
+function dpShare(text, title) {
+  if (navigator.share) { navigator.share({ title: title || "DeenPlus", text: text, url: location.href }).catch(function () {}); return; }
+  try { navigator.clipboard.writeText(text + " " + location.href); dpToast("Copied to clipboard"); } catch (e) { dpToast("Sharing not supported"); }
+}
+
+/* ---------- Feature screen host ---------- */
+function openFeature(title, html) {
+  showScreen("more");
+  ["moreMenuHub", "duasSubScreen", "hadithSubScreen", "tasbeehSubScreen"].forEach(function (id) {
+    var e = document.getElementById(id); if (e) e.classList.add("hidden");
+  });
+  document.getElementById("featureTitle").textContent = title;
+  document.getElementById("featureBody").innerHTML = html;
+  document.getElementById("featureSubScreen").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+function setFeatureBody(h) { document.getElementById("featureBody").innerHTML = h; }
+function openMoreFeature(n) {
+  var m = {
+    "Islamic Calendar": renderCalendar, "Zakat Calculator": renderZakat, "Islamic Community": function () { renderCommunity("Q&A"); },
+    "Halal Places Finder": function () { renderHalal("All"); }, "Wallpapers & Cards": function () { renderMedia("All"); },
+    "Account & Settings": renderSettings, "Islamic Learning Academy": renderAcademy
+  };
+  if (m[n]) m[n]();
+}
+
+/* ---------- CHANDA / DONATION ---------- */
+var DP_PURPOSES = ["Masjid Maintenance", "Wudu & AC", "Ramadan Iftar", "General Fund"];
+function openDonate(name) {
+  window._dnMasjid = name;
+  var chips = [51, 101, 251, 501].map(function (a) {
+    return '<button class="pill-btn" onclick="setDonAmt(' + a + ')">₹' + a + "</button>";
+  }).join("");
+  openDpModal(
+    dpModalHead("💝 Chanda — " + dpEsc(name)) +
+    '<label class="dp-l">Purpose</label><select id="dnPurpose" class="lang-select dp-full">' +
+    DP_PURPOSES.map(function (p) { return "<option>" + p + "</option>"; }).join("") + "</select>" +
+    '<label class="dp-l">Amount</label><div class="filter-pills">' + chips + "</div>" +
+    '<input type="number" id="dnAmt" min="1" placeholder="Or enter custom amount (₹)" class="dp-in" />' +
+    '<label class="dp-l">Payment method</label><select id="dnMethod" class="lang-select dp-full">' +
+    "<option>UPI (GPay / PhonePe / Paytm)</option><option>Bank Transfer</option><option>Cash at Masjid</option></select>" +
+    '<input type="text" id="dnUpi" placeholder="Masjid UPI ID (optional, e.g. masjid@upi)" class="dp-in" />' +
+    '<input type="text" id="dnName" placeholder="Your name (optional)" class="dp-in" />' +
+    '<button class="primary-btn dp-full" onclick="confirmDonation()">Confirm Chanda</button>' +
+    '<p class="dp-note">DeenPlus does not move money. Pay through your UPI app or at the masjid; the receipt is saved on this device.</p>'
+  );
+}
+function setDonAmt(a) { document.getElementById("dnAmt").value = a; }
+function confirmDonation() {
+  var amt = parseFloat(document.getElementById("dnAmt").value);
+  if (!amt || amt <= 0) { dpToast("Enter a valid amount"); return; }
+  var r = {
+    id: "DP" + Date.now().toString(36).toUpperCase(), masjid: window._dnMasjid,
+    purpose: document.getElementById("dnPurpose").value, amt: amt,
+    method: document.getElementById("dnMethod").value,
+    upi: document.getElementById("dnUpi").value.trim(),
+    donor: document.getElementById("dnName").value.trim() || "Anonymous", date: new Date().toISOString()
+  };
+  var list = dpGet(DP.don, []); list.unshift(r); dpSet(DP.don, list);
+  showReceipt(r.id);
+}
+function showReceipt(id) {
+  var r = dpGet(DP.don, []).filter(function (x) { return x.id === id; })[0];
+  if (!r) return;
+  var upiBtn = "";
+  if (r.upi && r.method.indexOf("UPI") === 0) {
+    var link = "upi://pay?pa=" + encodeURIComponent(r.upi) + "&pn=" + encodeURIComponent(r.masjid) + "&am=" + r.amt + "&cu=INR&tn=" + encodeURIComponent("Chanda " + r.purpose);
+    upiBtn = '<a class="dir-btn" href="' + link + '">Open UPI App →</a>';
+  }
+  var txt = "DeenPlus Chanda Receipt " + r.id + " | " + r.masjid + " | " + r.purpose + " | " + dpMoney(r.amt) + " | " + new Date(r.date).toLocaleString();
+  window._shareTxt = txt;
+  openDpModal(
+    dpModalHead("🧾 Receipt Saved") +
+    '<div class="dp-receipt">' +
+    "<div><span>Receipt</span><b>" + r.id + "</b></div><div><span>Masjid</span><b>" + dpEsc(r.masjid) + "</b></div>" +
+    "<div><span>Purpose</span><b>" + dpEsc(r.purpose) + "</b></div><div><span>Amount</span><b>" + dpMoney(r.amt) + "</b></div>" +
+    "<div><span>Method</span><b>" + dpEsc(r.method) + "</b></div><div><span>Donor</span><b>" + dpEsc(r.donor) + "</b></div>" +
+    "<div><span>Date</span><b>" + new Date(r.date).toLocaleString() + "</b></div></div>" +
+    '<p class="dp-note">May Allah accept your Chanda. Ameen.</p>' +
+    '<div class="dp-row">' + upiBtn + '<button class="secondary-btn" onclick="dpShare(window._shareTxt)">Share</button>' +
+    '<button class="secondary-btn" onclick="openDonationHistory()">History</button></div>'
+  );
+}
+function openDonationHistory() {
+  var list = dpGet(DP.don, []), total = list.reduce(function (s, x) { return s + x.amt; }, 0);
+  var body = list.length ? list.map(function (r) {
+    return '<div class="dp-item" onclick="showReceipt(\'' + r.id + '\')"><b>' + dpEsc(r.masjid) + " — " + dpMoney(r.amt) + "</b><span>" +
+      dpEsc(r.purpose) + " • " + new Date(r.date).toLocaleDateString() + " • " + r.id + "</span></div>";
+  }).join("") : '<p class="dp-note">No chanda yet. Tap "Chanda / Donate" on any masjid.</p>';
+  openDpModal(dpModalHead("🧾 My Chanda History") + '<div class="dp-stat"><b>' + dpMoney(total) + "</b><span>Total given (" + list.length + ")</span></div>" + body +
+    (list.length ? '<button class="report-btn dp-full" onclick="if(confirm(\'Clear all receipts?\')){dpSet(DP.don,[]);openDonationHistory()}">Clear history</button>' : ""));
+}
+function reportMosque(name) {
+  var reason = prompt("What info is incorrect for " + name + "? (e.g. Wrong Jummah time / Closed)");
+  if (reason && reason.trim()) {
+    var r = dpGet(DP.rep, []); r.unshift({ id: Date.now(), masjid: name, reason: reason.trim(), date: new Date().toISOString() });
+    dpSet(DP.rep, r); dpToast("Report saved");
+  }
+}
+
+/* ---------- ISLAMIC CALENDAR ---------- */
+var DP_EVENTS = [
+  { n: "Shab-e-Meraj (27 Rajab)", d: "2027-01-07", c: "Blessed Nights", i: "🌌" },
+  { n: "Shab-e-Barat (15 Sha'ban)", d: "2027-01-24", c: "Blessed Nights", i: "🌙" },
+  { n: "Ramadan Begins", d: "2027-02-08", c: "Ramadan & Eid", i: "🌙" },
+  { n: "Laylat al-Qadr (27th night)", d: "2027-03-05", c: "Blessed Nights", i: "✨" },
+  { n: "Eid al-Fitr", d: "2027-03-10", c: "Ramadan & Eid", i: "🎉" },
+  { n: "Dhul Hijjah Begins", d: "2027-05-08", c: "Hajj & Sacred Days", i: "🕋" },
+  { n: "Day of Arafah", d: "2027-05-16", c: "Hajj & Sacred Days", i: "⛰️" },
+  { n: "Eid al-Adha", d: "2027-05-17", c: "Hajj & Sacred Days", i: "🐑" },
+  { n: "Islamic New Year 1449", d: "2027-06-06", c: "Hajj & Sacred Days", i: "📅" },
+  { n: "Ashura (10 Muharram)", d: "2027-06-15", c: "Hajj & Sacred Days", i: "🤲" }
+];
+function dpEvDate(e) { return new Date(e.d + "T00:00:00"); }
+function dpCd(ms) {
+  var s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400);
+  function p(n) { return (n < 10 ? "0" : "") + n; }
+  return { d: d, h: p(Math.floor(s % 86400 / 3600)), m: p(Math.floor(s % 3600 / 60)), s: p(s % 60) };
+}
+function renderCalendar() {
+  var now = new Date(), hijri = "";
+  try { hijri = new Intl.DateTimeFormat("en-TN-u-ca-islamic", { day: "numeric", month: "long", year: "numeric" }).format(now); } catch (e) { hijri = "Islamic Calendar"; }
+  var up = DP_EVENTS.filter(function (e) { return dpEvDate(e) > now; });
+  var next = up[0];
+  var h = '<div class="prayer-hero"><div class="next-label">Today (Hijri)</div><div class="next-name">' + hijri + "</div>" +
+    '<div class="mini-timings" style="grid-template-columns:repeat(2,1fr);margin-top:10px">' +
+    '<div class="mini-slot"><span>Sehri ends (Fajr)</span><strong>' + currentTimings.Fajr + '</strong></div>' +
+    '<div class="mini-slot"><span>Iftar (Maghrib)</span><strong>' + currentTimings.Maghrib + "</strong></div></div></div>";
+  if (next) {
+    h += '<div class="card dp-spot" onclick="openCountdown(' + DP_EVENTS.indexOf(next) + ')"><span class="card-tag">COMING UP NEXT</span>' +
+      '<div class="card-title">' + next.i + " " + next.n + '</div><div class="dp-big" id="spotCd">--</div><p class="card-desc">Tap for full countdown</p></div>';
+  }
+  ["Ramadan & Eid", "Hajj & Sacred Days", "Blessed Nights"].forEach(function (c) {
+    h += '<div class="section-title">' + c + "</div>";
+    var rows = up.filter(function (e) { return e.c === c; });
+    h += rows.length ? rows.map(function (e) {
+      return '<div class="dp-item" onclick="openCountdown(' + DP_EVENTS.indexOf(e) + ')"><b>' + e.i + " " + e.n + "</b><span>" +
+        dpEvDate(e).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + "</span></div>";
+    }).join("") : '<p class="dp-note">No upcoming dates in this list.</p>';
+  });
+  h += '<p class="dp-note">Dates are astronomical estimates. Actual dates depend on local moon sighting (±1 day).</p>';
+  openFeature("Islamic Calendar", h);
+  clearInterval(window._calTimer);
+  if (next) {
+    var tick = function () {
+      var el = document.getElementById("spotCd");
+      if (!el) { clearInterval(window._calTimer); return; }
+      var c = dpCd(dpEvDate(next) - new Date());
+      el.textContent = c.d + "d " + c.h + ":" + c.m + ":" + c.s;
+    };
+    tick(); window._calTimer = setInterval(tick, 1000);
+  }
+}
+function openCountdown(i) {
+  var e = DP_EVENTS[i];
+  openDpModal(dpModalHead(e.i + " " + e.n) + '<div class="dp-cd"><div><b id="cdD">0</b><span>Days</span></div><div><b id="cdH">00</b><span>Hours</span></div><div><b id="cdM">00</b><span>Min</span></div><div><b id="cdS">00</b><span>Sec</span></div></div>' +
+    '<p class="dp-note">Expected ' + dpEvDate(e).toDateString() + " (moon sighting may shift by a day)</p>");
+  var tick = function () {
+    var c = dpCd(dpEvDate(e) - new Date());
+    var set = function (id, v) { var x = document.getElementById(id); if (x) x.textContent = v; };
+    set("cdD", c.d); set("cdH", c.h); set("cdM", c.m); set("cdS", c.s);
+  };
+  tick(); window._dpTimer = setInterval(tick, 1000);
+}
+
+/* ---------- ZAKAT ---------- */
+function renderZakat() {
+  var s = dpSettings();
+  var f = function (id, lbl) { return '<label class="dp-l">' + lbl + '</label><input type="number" min="0" id="' + id + '" class="dp-in" placeholder="0" oninput="calcZakat()" />'; };
+  var h = '<div class="card"><div class="card-title">Zakat Calculator</div><p class="card-desc">Enter values in ₹. Zakat is 2.5% of net wealth held for one lunar year, if above nisab.</p>' +
+    f("zkCash", "Cash & bank savings") + f("zkGold", "Gold value") + f("zkSilver", "Silver value") + f("zkBiz", "Business assets / stock") + f("zkLia", "Liabilities / debts due") +
+    '<label class="dp-l">Today\'s silver rate per gram (₹) — for nisab (612.36 g)</label><input type="number" min="0" id="zkRate" class="dp-in" value="' + dpEsc(s.silver) + '" placeholder="Enter current rate" oninput="dpSaveSetting(\'silver\',this.value);calcZakat()" />' +
+    '<div class="dp-stat" id="zkOut"><b>₹0</b><span>Zakat payable</span></div><div id="zkNote" class="dp-note"></div>' +
+    '<button class="primary-btn dp-full" onclick="saveZakat()">Save this calculation</button></div>' +
+    '<div class="section-title">Saved calculations</div><div id="zkHist"></div>';
+  openFeature("Zakat Calculator", h); calcZakat(); renderZakatHist();
+}
+function zkVal(id) { var e = document.getElementById(id); return e ? parseFloat(e.value) || 0 : 0; }
+function calcZakat() {
+  var tot = zkVal("zkCash") + zkVal("zkGold") + zkVal("zkSilver") + zkVal("zkBiz"), net = tot - zkVal("zkLia");
+  var nisab = 612.36 * zkVal("zkRate"), due = 0, note = "";
+  if (net <= 0) note = "Net wealth is zero or negative — no Zakat due.";
+  else if (nisab > 0 && net < nisab) note = "Below nisab (" + dpMoney(nisab) + ") — no Zakat due.";
+  else { due = net * 0.025; note = nisab > 0 ? "Above nisab (" + dpMoney(nisab) + "). Net wealth " + dpMoney(net) + "." : "Enter today's silver rate to confirm nisab. Net wealth " + dpMoney(net) + "."; }
+  document.getElementById("zkOut").innerHTML = "<b>" + dpMoney(due) + "</b><span>Zakat payable</span>";
+  document.getElementById("zkNote").textContent = note;
+  return { net: net, due: due, total: tot };
+}
+function saveZakat() {
+  var r = calcZakat(); if (r.total <= 0) { dpToast("Enter your assets first"); return; }
+  var l = dpGet(DP.zak, []); l.unshift({ id: Date.now(), date: new Date().toISOString(), net: r.net, due: r.due }); dpSet(DP.zak, l.slice(0, 30));
+  renderZakatHist(); dpToast("Saved");
+}
+function renderZakatHist() {
+  var l = dpGet(DP.zak, []), el = document.getElementById("zkHist"); if (!el) return;
+  el.innerHTML = l.length ? l.map(function (x) {
+    return '<div class="dp-item"><b>Zakat ' + dpMoney(x.due) + "</b><span>Net " + dpMoney(x.net) + " • " + new Date(x.date).toLocaleDateString() +
+      '</span><button class="report-btn" onclick="delZakat(' + x.id + ')">Delete</button></div>';
+  }).join("") : '<p class="dp-note">No saved calculations yet.</p>';
+}
+function delZakat(id) { dpSet(DP.zak, dpGet(DP.zak, []).filter(function (x) { return x.id !== id; })); renderZakatHist(); }
+
+/* ---------- COMMUNITY ---------- */
+var DP_COM_TABS = ["Q&A", "Events", "Mosque Notices", "Ramadan", "Updates", "Scholar Notes"];
+var DP_COM_SEED = {
+  "Q&A": [{ t: "Can I join Dhuhr and Asr while travelling?", b: "Ask a qualified scholar of your madhab for the ruling in your situation." }],
+  "Events": [{ t: "Weekly Quran Circle", b: "Sample listing — add real local events with the + Post button." }],
+  "Mosque Notices": [{ t: "Jummah timing notice", b: "Sample notice. Masjid committees can post updates here." }],
+  "Ramadan": [{ t: "Community Iftar planning", b: "Sample: organise group Iftar and Taraweeh volunteers." }],
+  "Updates": [{ t: "Welcome to DeenPlus Community", b: "Share local Islamic news and useful updates respectfully." }],
+  "Scholar Notes": [{ t: "Consistency in small deeds", b: "The most beloved deeds to Allah are the consistent ones, even if small (Sahih Muslim 783)." }]
+};
+function renderCommunity(tab) {
+  var mine = dpGet(DP.com, []).filter(function (p) { return p.tab === tab; });
+  var seed = (DP_COM_SEED[tab] || []).map(function (p) { return { t: p.t, b: p.b, seed: true }; });
+  var pills = DP_COM_TABS.map(function (t) { return '<button class="pill-btn' + (t === tab ? " active" : "") + '" onclick="renderCommunity(\'' + t + '\')">' + t + "</button>"; }).join("");
+  var items = mine.concat(seed).map(function (p) {
+    return '<div class="dp-item"><b>' + dpEsc(p.t) + (p.seed ? ' <em class="dp-badge">Sample</em>' : "") + "</b><span>" + dpEsc(p.b) + "</span>" +
+      (p.id ? '<button class="report-btn" onclick="delPost(' + p.id + ",'" + tab + "')\">Delete</button>" : "") + "</div>";
+  }).join("");
+  var h = '<div class="filter-pills">' + pills + "</div>" + items +
+    '<div class="card"><div class="card-title" style="font-size:14px">+ Post in ' + tab + '</div><input class="dp-in" id="cmTitle" placeholder="Title" /><textarea class="dp-in" id="cmBody" rows="3" placeholder="Details"></textarea>' +
+    '<button class="primary-btn dp-full" onclick="addPost(\'' + tab + '\')">Post</button></div>';
+  openFeature("Islamic Community", h);
+}
+function addPost(tab) {
+  var t = document.getElementById("cmTitle").value.trim(), b = document.getElementById("cmBody").value.trim();
+  if (!t) { dpToast("Add a title"); return; }
+  var l = dpGet(DP.com, []); l.unshift({ id: Date.now(), tab: tab, t: t, b: b, date: new Date().toISOString() }); dpSet(DP.com, l); renderCommunity(tab);
+}
+function delPost(id, tab) { dpSet(DP.com, dpGet(DP.com, []).filter(function (p) { return p.id !== id; })); renderCommunity(tab); }
+
+/* ---------- HALAL FINDER ---------- */
+var DP_HALAL_CATS = ["Restaurants", "Food Shops", "Bookstores", "Islamic Centres"];
+var DP_HALAL_SEED = [
+  { id: "s1", n: "Sample Halal Restaurant", t: "Restaurants", a: "Add real places with + Add Place", v: false, seed: true },
+  { id: "s2", n: "Sample Halal Meat Shop", t: "Food Shops", a: "Sample listing", v: false, seed: true },
+  { id: "s3", n: "Sample Islamic Bookstore", t: "Bookstores", a: "Sample listing", v: false, seed: true },
+  { id: "s4", n: "Sample Islamic Centre", t: "Islamic Centres", a: "Sample listing", v: false, seed: true }
+];
+function halalAll() { return dpGet(DP.halal, []).concat(DP_HALAL_SEED); }
+function renderHalal(cat, onlyV) {
+  window._hCat = cat; window._hOnlyV = !!onlyV;
+  var pills = ["All"].concat(DP_HALAL_CATS).map(function (c) { return '<button class="pill-btn' + (c === cat ? " active" : "") + '" onclick="renderHalal(\'' + c + "'," + window._hOnlyV + ')">' + c + "</button>"; }).join("");
+  var q = cat === "All" ? "halal food near me" : "halal " + cat.toLowerCase() + " near me";
+  var items = halalAll().filter(function (p) { return (cat === "All" || p.t === cat) && (!onlyV || p.v); }).map(function (p) {
+    var ver = !!p.v;
+    return '<div class="dp-item"><b>' + dpEsc(p.n) + ' <em class="dp-badge ' + (ver ? "ok" : "") + '">' + (ver ? "✔ Verified" : "Unverified") + "</em>" + (p.seed ? ' <em class="dp-badge">Sample</em>' : "") + "</b><span>" + dpEsc(p.t) + " • " + dpEsc(p.a) + "</span>" +
+      '<a class="dir-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.n + " " + p.a) + '">Directions →</a></div>';
+  }).join("");
+  var h = '<div class="filter-pills">' + pills + "</div>" +
+    '<div class="dp-row"><a class="gps-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) + '">📍 Nearby on Maps</a>' +
+    '<button class="secondary-btn" onclick="renderHalal(window._hCat,!window._hOnlyV)">' + (onlyV ? "Show all" : "Verified only") + "</button></div>" + (items || '<p class="dp-note">No places here yet.</p>') +
+    '<div class="card"><div class="card-title" style="font-size:14px">+ Add Place</div><input class="dp-in" id="hpName" placeholder="Place name" /><select class="lang-select dp-full" id="hpType">' +
+    DP_HALAL_CATS.map(function (c) { return "<option>" + c + "</option>"; }).join("") + '</select><input class="dp-in" id="hpArea" placeholder="Area, city" />' +
+    '<button class="primary-btn dp-full" onclick="addHalal()">Submit (listed as Unverified)</button></div>';
+  openFeature("Halal Places Finder", h);
+}
+function addHalal() {
+  var n = document.getElementById("hpName").value.trim(); if (!n) { dpToast("Enter a name"); return; }
+  var l = dpGet(DP.halal, []); l.unshift({ id: "u" + Date.now(), n: n, t: document.getElementById("hpType").value, a: document.getElementById("hpArea").value.trim() || "—", v: false });
+  dpSet(DP.halal, l); renderHalal(window._hCat, window._hOnlyV);
+}
+
+/* ---------- WALLPAPERS & MEDIA ---------- */
+var DP_MEDIA = [
+  { k: "Calligraphy", ar: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ", t: "Bismillah", c: ["#136f47", "#0d4f32"] },
+  { k: "Calligraphy", ar: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", t: "SubhanAllahi wa bihamdihi", c: ["#184336", "#0b0e0d"] },
+  { k: "Ramadan/Eid", ar: "رَمَضَان كَرِيم", t: "Ramadan Kareem", c: ["#0d4f32", "#d8c27a"] },
+  { k: "Ramadan/Eid", ar: "عِيد مُبَارَك", t: "Eid Mubarak — Taqabbalallahu minna wa minkum", c: ["#d8c27a", "#136f47"] },
+  { k: "Quotes", ar: "", t: "Indeed, with hardship comes ease. — Quran 94:6", c: ["#1f5c49", "#0d4f32"] },
+  { k: "Quotes", ar: "", t: "Indeed, Allah is with the patient. — Quran 2:153", c: ["#136f47", "#184336"] },
+  { k: "Wallpapers", ar: "لَا إِلَٰهَ إِلَّا اللَّهُ", t: "La ilaha illallah", c: ["#0b0e0d", "#136f47"] },
+  { k: "Wallpapers", ar: "الْحَمْدُ لِلَّهِ", t: "Alhamdulillah", c: ["#0d4f32", "#0b0e0d"] }
+];
+function renderMedia(f) {
+  var pills = ["All", "Wallpapers", "Calligraphy", "Ramadan/Eid", "Quotes"].map(function (c) { return '<button class="pill-btn' + (c === f ? " active" : "") + '" onclick="renderMedia(\'' + c + '\')">' + c + "</button>"; }).join("");
+  var h = '<div class="filter-pills">' + pills + "</div>" + DP_MEDIA.map(function (m, i) {
+    if (f !== "All" && m.k !== f) return "";
+    return '<div class="card"><div class="dp-wall" style="background:linear-gradient(145deg,' + m.c[0] + "," + m.c[1] + ')">' + (m.ar ? '<div class="dp-ar">' + m.ar + "</div>" : "") + "<div>" + dpEsc(m.t) + "</div></div>" +
+      '<div class="dp-row"><button class="secondary-btn" onclick="previewCard(' + i + ')">Preview</button><button class="secondary-btn" onclick="dpShareCard(' + i + ')">Share</button><button class="primary-btn" onclick="saveCard(' + i + ')">Save PNG</button></div></div>';
+  }).join("");
+  openFeature("Wallpapers & Cards", h);
+}
+function dpShareCard(i) { dpShare((DP_MEDIA[i].ar + " " + DP_MEDIA[i].t).trim()); }
+function previewCard(i) {
+  var m = DP_MEDIA[i];
+  openDpModal(dpModalHead("Preview") + '<div class="dp-wall tall" style="background:linear-gradient(145deg,' + m.c[0] + "," + m.c[1] + ')">' + (m.ar ? '<div class="dp-ar">' + m.ar + "</div>" : "") + "<div>" + dpEsc(m.t) + "</div></div>");
+}
+function saveCard(i) {
+  var m = DP_MEDIA[i], c = document.createElement("canvas"); c.width = 1080; c.height = 1920;
+  var x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 1080, 1920); g.addColorStop(0, m.c[0]); g.addColorStop(1, m.c[1]);
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1920); x.textAlign = "center"; x.fillStyle = "#f6e7b2";
+  var y = 800;
+  if (m.ar) { x.font = "bold 110px 'Amiri','Noto Naskh Arabic',serif"; x.fillText(m.ar, 540, y, 980); y += 160; }
+  x.font = "600 54px sans-serif"; x.fillStyle = "#ffffff";
+  var words = m.t.split(" "), line = "";
+  words.forEach(function (w) { var t = line + w + " "; if (x.measureText(t).width > 900) { x.fillText(line, 540, y); y += 76; line = w + " "; } else line = t; });
+  x.fillText(line, 540, y); x.font = "32px sans-serif"; x.fillStyle = "#d8c27a"; x.fillText("DeenPlus", 540, 1820);
+  var a = document.createElement("a"); a.download = "deenplus-card-" + (i + 1) + ".png"; a.href = c.toDataURL("image/png"); a.click(); dpToast("Saved");
+}
+
+/* ---------- ACADEMY ---------- */
+var DP_LESSONS = [
+  { i: "🕌", t: "Namaz Kaise Padhein", b: "<ol><li>Wuzu karein, Qibla ki taraf rukh karein, niyyat karein.</li><li>Takbir: 'Allahu Akbar' keh kar haath uthayein.</li><li>Qiyam: Sana, Surah Al-Fatiha aur koi surah padhein.</li><li>Ruku: 'Subhana Rabbiyal Azeem' (3 baar), phir 'Sami Allahu liman hamidah'.</li><li>Sajda: 'Subhana Rabbiyal A'la' (3 baar), jalsa, phir doosra sajda.</li><li>Do rakat ke baad Tashahhud (Attahiyat) padhein; aakhri rakat me Durood aur dua.</li><li>Salam: dayein aur bayein taraf.</li></ol><p>Fard rakats: Fajr 2, Dhuhr 4, Asr 4, Maghrib 3, Isha 4.</p>" },
+  { i: "💧", t: "Wuzu Kaise Karein", b: "<ol><li>Niyyat aur 'Bismillah'.</li><li>Dono haath kalaiyon tak 3 baar.</li><li>Kulli 3 baar, naak me paani 3 baar.</li><li>Chehra 3 baar.</li><li>Dono baazu kohniyon tak 3 baar (pehle dayan).</li><li>Sar ka masah, kaanon ka masah.</li><li>Pair takhnon tak 3 baar (pehle dayan).</li></ol><p>Wuzu toot-ta hai: peshab/paikhana, hawa nikalna, gehri neend, behoshi. (Baaz tafseelat madhab ke mutabiq alag hain.)</p>" },
+  { i: "📖", t: "Quran Learning", b: "<ul><li>Noorani Qaida se shuru karein: huroof, harakat (zabar, zer, pesh).</li><li>Tajweed basics: makharij, madd, noon sakin.</li><li>Rozana 5-10 minute padhein, Surah Al-Fatiha se start.</li><li>Quran tab me audio recitation ke saath dohrayein.</li><li>Kisi ustaad se tilawat sunwana behtar hai.</li></ul>" },
+  { i: "🔤", t: "Arabic Basics", b: "<p style='direction:rtl;font-size:22px;line-height:2'>ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي</p><p>28 huroof. Harakat: <b>فَتْحَة</b> (a), <b>كَسْرَة</b> (i), <b>ضَمَّة</b> (u). Arabic right-to-left likhi jaati hai.</p>" },
+  { i: "🏛️", t: "Islamic History", b: "<ul><li>~570 CE: Nabi ﷺ ki wiladat, Makkah.</li><li>610: Pehli wahi (Surah Al-Alaq).</li><li>622: Hijrat, Makkah se Madinah.</li><li>624: Ghazwa-e-Badr.</li><li>630: Fatah Makkah.</li><li>632: Nabi ﷺ ka wisaal; Khulafa-e-Rashideen 632–661.</li></ul>" },
+  { i: "🌟", t: "Prophets' Stories", b: "<p>Quran me 25 anbiya ke naam: Adam, Idris, Nuh, Hud, Salih, Ibrahim, Lut, Ismail, Ishaq, Yaqub, Yusuf, Ayyub, Shuaib, Musa, Harun, Dawud, Sulaiman, Ilyas, Al-Yasa, Yunus, Zakariyya, Yahya, Isa, Dhul-Kifl, Muhammad ﷺ (alaihimus salam).</p><ul><li><b>Nuh:</b> sabr aur kashti ka waqia.</li><li><b>Ibrahim:</b> tawheed aur imtihaan.</li><li><b>Yusuf:</b> sabr ke baad izzat (Surah Yusuf).</li><li><b>Yunus:</b> machli ke pait me tauba.</li></ul>" },
+  { i: "🧠", t: "Islamic Quizzes", quiz: true },
+  { i: "🧒", t: "Kids Learning", b: "<p><b>5 Arkan-e-Islam:</b> Shahada, Namaz, Zakat, Roza, Hajj.</p><p><b>6 Iman ki baatein:</b> Allah, Farishte, Kitabein, Rasool, Aakhirat, Taqdeer.</p><p>Khane se pehle: <b>Bismillah</b>. Khane ke baad: <b>Alhamdulillah</b>. Salam karein: <b>Assalamu Alaikum</b>.</p>" }
+];
+function renderAcademy() {
+  openFeature("Islamic Learning Academy", '<div class="more-grid">' + DP_LESSONS.map(function (l, i) {
+    return '<div class="more-card" onclick="openLesson(' + i + ')"><div class="more-icon">' + l.i + '</div><div class="more-info"><strong>' + l.t + "</strong></div></div>";
+  }).join("") + "</div>");
+}
+function openLesson(i) {
+  var l = DP_LESSONS[i];
+  if (l.quiz) { startQuiz(); return; }
+  openDpModal(dpModalHead(l.i + " " + l.t) + '<div class="dp-lesson">' + l.b + "</div>");
+}
+var DP_QUIZ = [
+  { q: "Islam ke kitne arkan (pillars) hain?", o: ["3", "5", "6", "7"], a: 1 },
+  { q: "Quran me kitni surahs hain?", o: ["110", "114", "120", "99"], a: 1 },
+  { q: "Roza kis mahine me farz hai?", o: ["Rajab", "Sha'ban", "Ramadan", "Muharram"], a: 2 },
+  { q: "Maghrib ki farz rakats?", o: ["2", "3", "4", "5"], a: 1 },
+  { q: "Sabse chhoti surah kaun si hai?", o: ["Al-Ikhlas", "Al-Kawthar", "An-Nas", "Al-Asr"], a: 1 },
+  { q: "Namaz kis taraf rukh kar padhi jaati hai?", o: ["Madinah", "Kaaba (Makkah)", "Al-Aqsa", "Sinai"], a: 1 }
+];
+function startQuiz() { window._qz = { i: 0, s: 0 }; showQuiz(); }
+function showQuiz() {
+  var z = window._qz;
+  if (z.i >= DP_QUIZ.length) {
+    var best = Math.max(dpGet(DP.quiz, 0), z.s); dpSet(DP.quiz, best);
+    openDpModal(dpModalHead("🧠 Quiz Done") + '<div class="dp-stat"><b>' + z.s + " / " + DP_QUIZ.length + "</b><span>Best: " + best + '</span></div><button class="primary-btn dp-full" onclick="startQuiz()">Play again</button>');
+    return;
+  }
+  var q = DP_QUIZ[z.i];
+  openDpModal(dpModalHead("🧠 Question " + (z.i + 1) + "/" + DP_QUIZ.length) + "<p><b>" + q.q + "</b></p>" + q.o.map(function (o, k) { return '<button class="secondary-btn dp-full dp-opt" onclick="answerQuiz(' + k + ')">' + o + "</button>"; }).join(""));
+}
+function answerQuiz(k) {
+  var z = window._qz, ok = k === DP_QUIZ[z.i].a; if (ok) z.s++;
+  dpToast(ok ? "✔ Sahi!" : "✘ Galat — sahi: " + DP_QUIZ[z.i].o[DP_QUIZ[z.i].a]); z.i++; setTimeout(showQuiz, 700);
+}
+
+/* ---------- SETTINGS + SUPPORT/EARN ---------- */
+function applyTheme() { document.body.classList.toggle("dp-dark", dpSettings().theme === "dark"); }
+function renderSettings() {
+  var s = dpSettings(), bms = getBookmarks(), favs = [];
+  try { favs = JSON.parse(localStorage.getItem(DUA_FAV_KEY) || "[]"); } catch (e) {}
+  var h = '<div class="card"><div class="card-title">Profile & Preferences</div>' +
+    '<input class="dp-in" id="stName" placeholder="Your name" value="' + dpEsc(s.name) + '" onchange="dpSaveSetting(\'name\',this.value)" />' +
+    '<label class="dp-l">Language (Quran / Hadith default)</label><select class="lang-select dp-full" onchange="dpSaveSetting(\'lang\',this.value);dpApplyLang()"><option value="en"' + (s.lang === "en" ? " selected" : "") + '>English</option><option value="ur"' + (s.lang === "ur" ? " selected" : "") + '>Urdu</option><option value="hi"' + (s.lang === "hi" ? " selected" : "") + '>Hindi</option></select>' +
+    '<label class="dp-l">Theme</label><select class="lang-select dp-full" onchange="dpSaveSetting(\'theme\',this.value);applyTheme()"><option value="light"' + (s.theme === "light" ? " selected" : "") + '>Light</option><option value="dark"' + (s.theme === "dark" ? " selected" : "") + '>Dark</option></select>' +
+    '<label class="dp-chk"><input type="checkbox" ' + (s.notif ? "checked" : "") + ' onchange="toggleNotif(this.checked)" /> Prayer time notifications (while app is open)</label>' +
+    '<div class="dp-note">' + (navigator.onLine ? "🟢 Online" : "🔴 Offline") + " — saved data and sample content work offline.</div></div>" +
+    '<div class="card"><div class="card-title">Global Search</div><input class="dp-in" placeholder="Search surah, dua, hadith..." oninput="dpGlobalSearch(this.value)" /><div id="gsOut"></div></div>' +
+    '<div class="card"><div class="card-title">Bookmarks</div>' + (bms.length ? bms.map(function (k) { var p = k.split(":"); return '<div class="dp-item" onclick="showScreen(\'quran\');openSurahReader(' + parseInt(p[0], 10) + ')"><b>📖 Surah ' + p[0] + ", Ayah " + p[1] + "</b></div>"; }).join("") : '<p class="dp-note">No ayah bookmarks yet.</p>') +
+    (favs.length ? '<p class="dp-note">' + favs.length + " favourite duas saved.</p>" : "") + "</div>" +
+    '<div class="dp-row"><button class="secondary-btn" onclick="dpShare(\'DeenPlus — Quran, prayer times, mosques, tasbeeh and more.\')">Share App</button><button class="report-btn" onclick="if(confirm(\'Delete ALL DeenPlus data on this device?\')){Object.keys(localStorage).forEach(function(k){if(k.indexOf(\'deenplus_\')===0)localStorage.removeItem(k)});location.reload()}">Reset data</button></div>' +
+    '<div class="card"><div class="card-title">Feedback</div><textarea class="dp-in" id="fbText" rows="3" placeholder="Tell us what to improve..."></textarea><button class="primary-btn dp-full" onclick="sendFeedback()">Save feedback</button></div>' +
+    dpEarnHtml(s);
+  openFeature("Account & Settings", h);
+}
+function dpApplyLang() {
+  var l = dpSettings().lang;
+  ["quranLangSelect", "readerLangSelect", "hadithLangSelect"].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = l; });
+  try { changeQuranLang(); } catch (e) {} try { renderHadithList(); } catch (e) {}
+  dpToast("Language updated");
+}
+function toggleNotif(on) {
+  dpSaveSetting("notif", on);
+  if (on && "Notification" in window && Notification.permission !== "granted") Notification.requestPermission();
+}
+function sendFeedback() {
+  var t = document.getElementById("fbText").value.trim(); if (!t) return;
+  var l = dpGet(DP.fb, []); l.unshift({ t: t, d: new Date().toISOString() }); dpSet(DP.fb, l); document.getElementById("fbText").value = ""; dpToast("Thanks! Feedback saved");
+}
+function dpGlobalSearch(q) {
+  var out = document.getElementById("gsOut"); q = q.trim().toLowerCase();
+  if (q.length < 2) { out.innerHTML = ""; return; }
+  var h = "";
+  SURAHS_114.filter(function (s) { return String(s[0]) === q || s[1].toLowerCase().indexOf(q) > -1 || s[3].toLowerCase().indexOf(q) > -1; }).slice(0, 4).forEach(function (s) {
+    h += '<div class="dp-item" onclick="showScreen(\'quran\');openSurahReader(' + s[0] + ')"><b>📖 ' + s[0] + ". " + dpEsc(s[1]) + "</b><span>" + dpEsc(s[3]) + "</span></div>";
+  });
+  DUAS_DATA.filter(function (d) { return (d.title + " " + d.translit + " " + (d.en || "")).toLowerCase().indexOf(q) > -1; }).slice(0, 4).forEach(function (d) {
+    h += '<div class="dp-item" onclick="dpShowDua(\'' + d.id + '\')"><b>🤲 ' + dpEsc(d.title) + "</b></div>";
+  });
+  HADITH_DATA.filter(function (x) { return ((x.en || "") + " " + (x.topic || "")).toLowerCase().indexOf(q) > -1; }).slice(0, 4).forEach(function (x) {
+    h += '<div class="dp-item" onclick="dpShowHadith(\'' + x.id + '\')"><b>📚 ' + dpEsc(x.topic || x.book) + "</b><span>" + dpEsc((x.en || "").slice(0, 70)) + "…</span></div>";
+  });
+  out.innerHTML = h || '<p class="dp-note">No results.</p>';
+}
+function dpShowDua(id) {
+  var d = DUAS_DATA.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+  openDpModal(dpModalHead(dpEsc(d.title)) + '<div class="arabic-text">' + d.arabic + "</div><p><i>" + dpEsc(d.translit) + "</i></p><p>" + dpEsc(d.en || "") + "</p><p>" + dpEsc(d.hi || "") + "</p>");
+}
+function dpShowHadith(id) {
+  var x = HADITH_DATA.filter(function (h) { return h.id === id; })[0]; if (!x) return;
+  openDpModal(dpModalHead(dpEsc(x.book)) + "<p>" + dpEsc(x.en) + '</p><p class="dp-note">' + dpEsc(x.ref) + "</p>");
+}
+function dpEarnHtml(s) {
+  var feat = loadMosques().filter(function (m) { return m.featured; });
+  var ad = function (n) { return s.premium || !s.adsOn ? "" : '<div class="dp-ad">Ad slot ' + n + " — AdMob banner (add your ad unit ID here)</div>"; };
+  return '<div class="section-title">Support DeenPlus</div>' + ad(1) +
+    '<div class="card"><div class="card-title" style="font-size:14px">⭐ Featured Masjids</div>' + (feat.length ? feat.map(function (m) { return '<div class="dp-item"><b>' + dpEsc(m.name) + "</b><span>" + dpEsc(m.city) + "</span></div>"; }).join("") : '<p class="dp-note">Featured masjids will appear here.</p>') + "</div>" +
+    (s.sponsored ? '<div class="card"><div class="card-title" style="font-size:14px">Sponsored Listing</div><p class="card-desc">Your halal business or Islamic centre can be promoted here (sample slot).</p></div>' : "") +
+    '<div class="card"><div class="card-title" style="font-size:14px">Local Business Promo</div><p class="card-desc">Sample promo space for local Islamic businesses.</p></div>' +
+    '<div class="card"><div class="card-title" style="font-size:14px">📚 Islamic Books</div><a class="dir-btn" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=bks&q=islamic+books">Browse books →</a><p class="dp-note">Put your affiliate link here to earn from purchases.</p></div>' +
+    '<div class="card"><div class="card-title" style="font-size:14px">Premium (ad-free)</div><label class="dp-chk"><input type="checkbox" ' + (s.premium ? "checked" : "") + ' onchange="dpSaveSetting(\'premium\',this.checked);renderSettings()" /> Enable premium (demo toggle, no real payment)</label></div>' +
+    '<div class="card"><div class="card-title" style="font-size:14px">💝 Voluntary Donation to DeenPlus</div><input class="dp-in" id="appUpi" placeholder="Your UPI ID" value="' + dpEsc(s.upi) + '" onchange="dpSaveSetting(\'upi\',this.value)" /><button class="secondary-btn dp-full" onclick="var u=dpSettings().upi;if(!u){dpToast(\'Add UPI ID first\');return}location.href=\'upi://pay?pa=\'+encodeURIComponent(u)+\'&pn=DeenPlus&cu=INR\'">Donate via UPI</button></div>' + ad(2);
+}
+var _lastNotif = "";
+setInterval(function () {
+  if (!dpSettings().notif || !("Notification" in window) || Notification.permission !== "granted") return;
+  var d = new Date(), hm = (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+  ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"].forEach(function (p) {
+    if (currentTimings[p] === hm && _lastNotif !== p + hm) { _lastNotif = p + hm; new Notification("DeenPlus", { body: p + " time has started" }); }
+  });
+}, 20000);
+
+/* ---------- HOME REMINDER ---------- */
+var DP_REMINDERS = [
+  "Pray each salah on time — it is the first thing asked about on the Day of Judgement.",
+  "Read a few ayahs of the Quran after Fajr today.",
+  "Say Astaghfirullah 100 times today.",
+  "Send Salawat on the Prophet ﷺ.",
+  "A smile for your brother is charity.",
+  "Give a small sadaqah today, even a little.",
+  "The last third of the night is a special time for dua."
+];
+function dpNextReminder(step) {
+  var d = new Date(), idx = (Math.floor(d.getTime() / 86400000) + (window._remOff = (window._remOff || 0) + (step || 0))) % DP_REMINDERS.length;
+  var el = document.getElementById("homeReminderText"); if (!el) return;
+  el.textContent = (d.getDay() === 5 && !step ? "Jummah Mubarak! Recite Surah Al-Kahf and send Salawat today." : DP_REMINDERS[idx]);
+}
+
+/* ---------- INIT ---------- */
+applyTheme();
+dpNextReminder(0);
+
+/* =====================================================================
+   DEENPLUS MASJID SYSTEM (M1 + M2) — loads after app.js
+   Nearby (OpenStreetMap), Meri Masjid (pin), Home card, timings,
+   Imam wizard, Chanda (UPI), poster + WhatsApp share.
+   Data is local to this device until the backend phase (Supabase).
+   ===================================================================== */
+var MS = {
+  loc: null, osm: [], filter: "All", loading: false, err: "", reg: {},
+  pinKey: "deenplus_pinned_masjid_v1", locKey: "deenplus_loc_v1",
+  osmKey: "deenplus_osm_cache_v1", modeKey: "deenplus_home_mosque_mode_v1"
+};
+var MS_PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+MS.radius = dpGet("deenplus_ms_radius", 5); MS.placeLabel = ""; MS.mapOff = dpGet("deenplus_ms_mapoff", false);
+var MS_FILTERS = ["All", "Jummah", "Ladies", "Wudu", "AC", "Parking", "Verified", "Imam-updated"];
+var MS_RADII = [1, 5, 10, 25, 50];
+var MS_NONAME = "Masjid (naam nahi mila)";
+
+/* ---- Supabase community layer. Fill both values after creating your project; empty = app runs without cloud. ---- */
+var DP_CONFIG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" };
+function sbOn() { return !!(DP_CONFIG.SUPABASE_URL && DP_CONFIG.SUPABASE_ANON_KEY); }
+function sbReq(path, opt) {
+  opt = opt || {};
+  var h = { apikey: DP_CONFIG.SUPABASE_ANON_KEY, Authorization: "Bearer " + DP_CONFIG.SUPABASE_ANON_KEY };
+  for (var k in (opt.headers || {})) h[k] = opt.headers[k];
+  return fetch(DP_CONFIG.SUPABASE_URL.replace(/\/$/, "") + path, { method: opt.method || "GET", headers: h, body: opt.body }).then(function (r) {
+    if (!r.ok) return r.text().then(function (t) { throw new Error("HTTP " + r.status + " " + String(t).slice(0, 100)); });
+    return r.status === 204 ? null : r.text().then(function (t) { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } });
+  });
+}
+function sbPost(table, row) {
+  return sbReq("/rest/v1/" + table, { method: "POST", body: JSON.stringify(row), headers: { "Content-Type": "application/json", Prefer: "return=minimal" } });
+}
+function msGenKey() {
+  var a = new Uint8Array(8);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a); else for (var i = 0; i < 8; i++) a[i] = Math.floor(Math.random() * 256);
+  return "dp_" + [].map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+}
+function msKey(m) { return m.key || (typeof m.id === "string" ? m.id : ""); }
+function msSafeUrl(u) {
+  u = String(u || "").trim();
+  if (/^https?:\/\//i.test(u)) return u;
+  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u)) return "https://" + u;
+  return "";
+}
+function msTel(p) { return String(p || "").replace(/[^\d+]/g, ""); }
+function msNorm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff\u0900-\u097f]/g, ""); }
+
+
+var MS_CREDIT = '<p class="dp-note" style="text-align:center;margin-top:8px">Masjid data: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap contributors</a></p>';
+function msEl(id) { return document.getElementById(id); }
+function msHM(s) { var p = String(s).split(":"); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
+function msFmt(min) { min = ((min % 1440) + 1440) % 1440; var h = Math.floor(min / 60), m = min % 60; return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m; }
+function msT12(hm) { if (!hm || hm.indexOf(":") < 0) return hm || "—"; var p = hm.split(":"), h = parseInt(p[0], 10); return (h % 12 || 12) + ":" + p[1] + (h < 12 ? " AM" : " PM"); }
+function msDist(km) { return km < 1 ? Math.round(km * 1000) + " m" : km.toFixed(1) + " km"; }
+function msWalk(km) { var min = Math.round(km / 5 * 60); return min < 60 ? min + " min walk" : ""; }
+
+/* ---------- boot: restore saved location + OSM cache ---------- */
+(function () {
+  var l = dpGet(MS.locKey, null);
+  if (l && typeof l.lat === "number") { MS.loc = l; userCoords = { lat: l.lat, lng: l.lng }; }
+})();
+
+/* ---------- location + OpenStreetMap ---------- */
+function msLocate(cb) {
+  if (!navigator.geolocation) { dpToast("GPS is device me nahi hai"); return; }
+  MS.loading = true; MS.err = ""; msRefresh();
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    MS.loc = { lat: pos.coords.latitude, lng: pos.coords.longitude, ts: Date.now() };
+    MS.placeLabel = "";
+    dpSet(MS.locKey, MS.loc);
+    userCoords = { lat: MS.loc.lat, lng: MS.loc.lng };
+    try { fetchPrayerByCoords(MS.loc.lat, MS.loc.lng, "My GPS Location"); } catch (e) {}
+    MS.loading = false; if (cb) cb();
+  }, function () {
+    MS.loading = false; MS.err = "Location permission nahi mili. Browser me location allow karein ya city/area search karein.";
+    msRefresh();
+  }, { enableHighAccuracy: true, timeout: 12000 });
+}
+function msFromOsm(e) {
+  var lat = e.lat != null ? e.lat : (e.center && e.center.lat), lng = e.lon != null ? e.lon : (e.center && e.center.lon);
+  if (typeof lat !== "number" || typeof lng !== "number") return null;
+  var t = e.tags || {}, nm = t.name || t["name:en"] || t["name:ur"] || t["name:ar"] || "", fac = [];
+  if (t.wheelchair === "yes") fac.push("Wheelchair access");
+  if (t.toilets === "yes") fac.push("Toilets");
+  if (t.internet_access === "wlan" || t.internet_access === "yes") fac.push("Wi-Fi");
+  var muslim = t.religion === "muslim" || /^(mosque|masjid)$/.test(t.building || "");
+  return {
+    id: "osm_" + e.type + e.id, osm: true, nameMatch: !muslim,
+    name: nm || MS_NONAME, unnamed: !nm,
+    street: [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" "),
+    area: t["addr:suburb"] || t["addr:neighbourhood"] || t["addr:place"] || "",
+    city: t["addr:city"] || t["addr:town"] || t["addr:village"] || "",
+    state: t["addr:state"] || t["addr:province"] || "", country: t["addr:country"] || "", pin: t["addr:postcode"] || "",
+    website: t.website || t["contact:website"] || t.url || "", phone: t.phone || t["contact:phone"] || t["contact:mobile"] || "",
+    hours: t.opening_hours || "", lat: lat, lng: lng, facilities: fac, verified: false
+  };
+}
+var MS_OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter"
+];
+function msOverpass(q, i, ok, fail, why, ms) {
+  if (i >= MS_OVERPASS.length) { fail(why || "network"); return; }
+  var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 18000);
+  fetch(MS_OVERPASS[i] + "?data=" + encodeURIComponent(q), ctl ? { signal: ctl.signal } : {})
+    .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (j) { ok(j); }, function (e) {
+      clearTimeout(timer);
+      msOverpass(q, i + 1, ok, fail, e && e.name === "AbortError" ? "timeout" : (e && e.message) || "network", ms);
+    });
+}
+function msDedupe(list) {
+  var out = [];
+  list.sort(function (a, b) { return (a.unnamed ? 1 : 0) - (b.unnamed ? 1 : 0); });
+  list.forEach(function (m) {
+    var dup = null, nm = msNorm(m.name);
+    for (var i = 0; i < out.length; i++) {
+      var o = out[i], d = calcDistanceKm(m.lat, m.lng, o.lat, o.lng) * 1000, on = msNorm(o.name);
+      var same = nm && on && (nm === on || nm.indexOf(on) > -1 || on.indexOf(nm) > -1);
+      if ((d < 150 && same) || (d < 60 && (m.unnamed || o.unnamed))) { dup = o; break; }
+    }
+    if (!dup) { out.push(m); return; }
+    ["street", "area", "city", "state", "country", "pin", "website", "phone", "hours"].forEach(function (k) { if (!dup[k] && m[k]) dup[k] = m[k]; });
+    if (m.website && !msSafeUrl(dup.website) && msSafeUrl(m.website)) dup.website = m.website;
+    (m.facilities || []).forEach(function (f) { if ((dup.facilities || []).indexOf(f) < 0) dup.facilities.push(f); });
+    if (dup.nameMatch && !m.nameMatch) dup.nameMatch = false;
+  });
+  return out;
+}
+var MS_QKEY = "deenplus_osm_q_v2", MS_TTL = 24 * 3600 * 1000;
+function msQGet(key) { var e = dpGet(MS_QKEY, {})[key]; return e && Date.now() - e.ts < MS_TTL ? e : null; }
+function msQPut(key, items) {
+  var d = dpGet(MS_QKEY, {}); d[key] = { ts: Date.now(), items: items.map(msCompact) };
+  Object.keys(d).sort(function (a, b) { return d[b].ts - d[a].ts; }).slice(6).forEach(function (k) { delete d[k]; });
+  try { localStorage.setItem(MS_QKEY, JSON.stringify(d)); } catch (e) { try { localStorage.removeItem(MS_QKEY); } catch (x) {} }
+}
+MS.lastReq = 0;
+function msThrottled(fn) { var w = Math.max(0, MS.lastReq + 3000 - Date.now()); MS.lastReq = Date.now() + w; setTimeout(fn, w); }
+function msFetchOsm(radiusKm, done, force) {
+  if (!MS.loc) { msLocate(function () { msFetchOsm(radiusKm, done, force); }); return; }
+  var r = radiusKm || MS.radius, key = MS.loc.lat.toFixed(2) + "," + MS.loc.lng.toFixed(2) + "," + r;
+  var hit = !force && msQGet(key);
+  if (hit) {
+    MS.osm = hit.items.map(msExpand); MS.err = ""; MS.loading = false; MS.fromCache = hit.ts;
+    msLoadCommunity(MS.loc.lat, MS.loc.lng, r); msRefresh(); if (done) done(); return;
+  }
+  if (MS.inflight === key) return;
+  MS.inflight = key; MS.loading = true; MS.err = ""; MS.fromCache = 0; msRefresh();
+  var around = "(around:" + r * 1000 + "," + MS.loc.lat + "," + MS.loc.lng + ")";
+  var parts = ['nwr["amenity"="place_of_worship"]["religion"="muslim"]' + around, 'nwr["building"~"^(mosque|masjid)$"]' + around];
+  if (r <= 10) parts.push('nwr["name"~"masjid|mosque|musalla|musalah",i]["highway"!~"."]["railway"!~"."]["shop"!~"."]["landuse"!~"."]["religion"!~"."]' + around);
+  var q = "[out:json][timeout:" + (r > 10 ? 50 : 25) + "];(" + parts.join(";") + ");out center tags;";
+  msThrottled(function () {
+    msOverpass(q, 0, function (j) {
+      MS.inflight = null;
+      var ref = MS.loc, items = msDedupe((j.elements || []).map(msFromOsm).filter(Boolean));
+      items.forEach(function (m) { m._d = calcDistanceKm(ref.lat, ref.lng, m.lat, m.lng); });
+      items.sort(function (a, b) { return a._d - b._d; });
+      MS.osm = items.slice(0, 1500).map(function (m) { delete m._d; return m; });
+      MS.osmTs = Date.now(); MS.loading = false; MS.err = "";
+      msQPut(key, MS.osm); msLoadCommunity(ref.lat, ref.lng, r); msRefresh(); if (done) done();
+    }, function (why) {
+      MS.inflight = null; MS.loading = false;
+      MS.err = "Masjid data server abhi busy hai (" + why + "). Thodi der baad retry karein.";
+      msRefresh();
+    }, "", r > 10 ? 55000 : 28000);
+  });
+}
+function detectNearbyMosques() { msLocate(function () { msFetchOsm(MS.radius); }); }
+
+/* ---------- data helpers ---------- */
+function msAll() {
+  var local = loadMosques(), ids = {}, pool = {};
+  local.forEach(function (m) { ids[String(m.id)] = 1; });
+  MS.db.forEach(function (m) { pool[m.id] = m; });
+  MS.osm.forEach(function (m) { pool[m.id] = m; });
+  MS.commM.forEach(function (m) { pool[m.id] = m; });
+  var list = local.concat(Object.keys(pool).filter(function (k) { return !ids[k]; }).map(function (k) { return Object.assign({}, pool[k]); })); // clones: OSM source data stays untouched by community overlays
+  var ref = MS.loc || userCoords;
+  list.forEach(function (m) {
+    m._dist = typeof m.lat === "number" && typeof m.lng === "number" ? calcDistanceKm(ref.lat, ref.lng, m.lat, m.lng) : 99999;
+    m.sample = typeof m.id === "number" && m.id >= 1 && m.id <= 4;
+    var T = MS.commT[msKey(m)];
+    if (T) {
+      var rd = T.verified_at || T.created_at;
+      if (!m.tUpdated || new Date(m.tUpdated) <= new Date(rd)) {
+        m.timings = T.timings; m.tUpdated = rd; m.tVerified = true;
+        if (T.upi_id) { m.upi = T.upi_id; m.upiName = T.upi_name || ""; }
+      }
+    }
+    MS.reg[m.id] = m;
+  });
+  list.sort(function (a, b) { return a._dist - b._dist; });
+  return list;
+}
+/* ---------- Community layer (Supabase): verified masjids + verified timings; kept separate from OSM data ---------- */
+MS.commM = []; MS.commT = {};
+function msFromComm(r) {
+  return { id: r.key, community: true, name: r.name, area: r.area || "", city: r.city || "", state: r.state || "", country: r.country || "", pin: r.pin || "",
+    street: "", website: r.website || "", phone: r.phone || "", hours: "", lat: r.lat, lng: r.lng, facilities: r.facilities || [], verified: true };
+}
+function msLoadCommunity(lat, lng, r) {
+  if (!sbOn()) return;
+  var dLat = r / 111, dLng = r / (111 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
+  var box = "&lat=gte." + (lat - dLat).toFixed(5) + "&lat=lte." + (lat + dLat).toFixed(5);
+  var boxM = box + "&lng=gte." + (lng - dLng).toFixed(5) + "&lng=lte." + (lng + dLng).toFixed(5);
+  Promise.all([
+    sbReq("/rest/v1/masjids?select=*&status=eq.verified" + boxM + "&limit=500"),
+    sbReq("/rest/v1/masjid_timings?select=masjid_key,timings,upi_id,upi_name,created_at,verified_at&status=eq.verified" + boxM + "&order=created_at.desc&limit=1500")
+  ]).then(function (res) {
+    MS.commM = (res[0] || []).map(msFromComm); MS.commT = {};
+    (res[1] || []).forEach(function (row) { if (!MS.commT[row.masjid_key]) MS.commT[row.masjid_key] = row; });
+    MS.commErr = ""; msRefresh();
+  }).catch(function (e) { MS.commErr = (e && e.message) || "network"; });
+}
+function msNearby() { return msAll().filter(function (m) { return m._dist <= 30 && !m.sample; }); }
+function msGetPinned() {
+  var s = dpGet(MS.pinKey, null); if (!s) return null;
+  var local = loadMosques().filter(function (m) { return String(m.id) === String(s.id); })[0];
+  var m = local || s, ref = MS.loc || userCoords;
+  m._dist = typeof m.lat === "number" ? calcDistanceKm(ref.lat, ref.lng, m.lat, m.lng) : 99999;
+  MS.reg[m.id] = m; return m;
+}
+function msIsPinned(id) { var s = dpGet(MS.pinKey, null); return !!s && String(s.id) === String(id); }
+function msPin(id) {
+  var m = MS.reg[id]; if (!m) return;
+  if (msIsPinned(id)) { dpSet(MS.pinKey, null); dpToast("Pin hata diya"); }
+  else {
+    var c = {}; for (var k in m) if (k.charAt(0) !== "_") c[k] = m[k];
+    dpSet(MS.pinKey, c); dpToast("📌 " + m.name + " ab 'Meri Masjid' hai");
+    dpSet(MS.modeKey, "pin");
+  }
+  msRefresh(); if (!msEl("dpModal").classList.contains("hidden")) msDetail(id);
+}
+
+/* ---------- timings ---------- */
+function msTimes(m) {
+  var t = m.timings || {}, out = {}, imam = false;
+  MS_PRAYERS.forEach(function (p) {
+    var s = t[p], az = msHM(currentTimings[p]);
+    if (s && s.mode === "fixed" && s.time) { out[p] = s.time; imam = true; }
+    else if (s && s.mode === "offset" && s.min !== "" && s.min != null) { out[p] = msFmt(az + (+s.min || 0)); imam = true; }
+    else out[p] = currentTimings[p];
+  });
+  out.Jummah = t.Jummah && t.Jummah.time ? msT12(t.Jummah.time) : (m.jumuah || "—");
+  return { t: out, imam: imam };
+}
+function msNext(m) {
+  var T = msTimes(m), d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+  for (var i = 0; i < MS_PRAYERS.length; i++) {
+    var p = MS_PRAYERS[i]; if (msHM(T.t[p]) > now) return { n: p, t: T.t[p], imam: T.imam };
+  }
+  return { n: "Fajr", t: T.t.Fajr, imam: T.imam, tomorrow: true };
+}
+function msStale(m) {
+  if (!m.tUpdated) return null;
+  return Math.floor((Date.now() - new Date(m.tUpdated).getTime()) / 86400000);
+}
+function msNextLine(m) {
+  var n = msNext(m);
+  return "🕌 Agli " + (n.imam ? "jamaat" : "azan") + ": <b>" + n.n + " " + msT12(n.t) + "</b>" + (n.tomorrow ? " (kal)" : "") +
+    (n.imam ? "" : ' <em class="dp-badge">calculated</em>');
+}
+function msDirUrl(m) {
+  if (typeof m.lat === "number") return "https://www.google.com/maps/dir/?api=1&destination=" + m.lat + "," + m.lng + "&travelmode=walking";
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([m.name, m.area, m.city, m.country].join(", "));
+}
+function msBadges(m) {
+  var h = "";
+  if (m.sample) h += '<span class="dp-badge">Sample data</span> ';
+  else if (m.community) h += '<span class="dp-badge ok">✔ Verified (DeenPlus)</span> ';
+  else if (m.verified) h += '<span class="dp-badge ok">✔ Verified</span> ';
+  else h += '<span class="dp-badge">Unverified</span> ';
+  if (m.timings && m.tUpdated) {
+    var d = msStale(m);
+    h += m.tVerified ? '<span class="dp-badge ok">✔ Timings verified</span> ' : '<span class="dp-badge">Community timings</span> ';
+    if (d > 30) h += '<span class="dp-badge">⚠ Timing ' + d + ' din purani</span> ';
+  }
+  if (m.upi) h += '<span class="dp-badge">UPI chanda</span> ';
+  return h;
+}
+/* ---------- Home card (Meri Masjid / Sabse paas) ---------- */
+function msMode(m) { dpSet(MS.modeKey, m); msRenderHome(); }
+function msMini(m) {
+  var walk = msWalk(m._dist);
+  return '<div class="ms-mini"><div class="masjid-title">' + dpEsc(m.name) + (m.featured ? " ⭐" : "") + "</div>" +
+    '<div class="masjid-loc">' + msDist(m._dist) + (walk ? " • " + walk : "") + (m.area ? " • " + dpEsc(m.area) : "") + "</div>" +
+    '<div class="ms-next">' + msNextLine(m) + "</div><div>" + msBadges(m) + "</div>" +
+    '<div class="masjid-actions"><a class="dir-btn" target="_blank" rel="noopener" href="' + msDirUrl(m) + '">Directions →</a>' +
+    '<button class="secondary-btn" onclick="msDetail(\'' + m.id + '\')">Details</button>' +
+    '<button class="secondary-btn" onclick="msPin(\'' + m.id + '\')">' + (msIsPinned(m.id) ? "📌 Pinned" : "📌 Pin") + "</button></div></div>";
+}
+function msRenderHome() {
+  var el = msEl("homeNearest"); if (!el) return;
+  var pin = msGetPinned(), mode = dpGet(MS.modeKey, null) || (pin ? "pin" : "near");
+  var tabs = '<div class="filter-pills"><button class="pill-btn' + (mode === "pin" ? " active" : "") + '" onclick="msMode(\'pin\')">📌 Meri Masjid</button>' +
+    '<button class="pill-btn' + (mode === "near" ? " active" : "") + '" onclick="msMode(\'near\')">📍 Sabse paas</button></div>';
+  var body = "";
+  if (mode === "pin") {
+    body = pin ? msMini(pin) : '<p class="card-desc">Abhi koi masjid pin nahi hai. Ghar ya office ke paas ki masjid ko <b>📌 Pin</b> karein, uski jamaat timing yahan hamesha dikhegi.</p>' +
+      '<button class="primary-btn" onclick="showScreen(\'mosques\')">Masjid dhoondhein →</button>';
+  } else if (!MS.loc) {
+    body = '<p class="card-desc">Nayi jagah par hain? Ek tap me apne paas ki masjid aur uski namaz ka time dekhein.</p>' +
+      '<button class="primary-btn" onclick="detectNearbyMosques()">📍 Mere paas ki masjid dikhao</button>' + (MS.err ? '<p class="dp-note">' + dpEsc(MS.err) + "</p>" : "");
+  } else if (MS.loading) {
+    body = '<p class="card-desc">Aapke paas ki masjid dhoondh rahe hain…</p>';
+  } else {
+    var n = msNearby();
+    body = n.length ? msMini(n[0]) + '<p class="dp-note">' + n.length + " masjid aapke paas mili.</p>" :
+      '<p class="card-desc">5 km me koi masjid nahi mili.</p><button class="primary-btn" onclick="msSetRadius(25)">25 km tak dhoondhein</button>';
+    body += '<button class="secondary-btn" style="margin-top:8px" onclick="showScreen(\'mosques\')">Saari masjid dekhein →</button>';
+    body += MS_CREDIT;
+  }
+  el.innerHTML = '<div class="card"><div class="card-header"><span class="card-tag">MASJID</span></div>' + tabs + body + "</div>";
+}
+
+/* ---------- Mosques screen ---------- */
+function msSetFilter(f) { MS.filter = f; renderMosqueList(); }
+function msPass(m, f) {
+  var fac = m.facilities || [];
+  if (f === "Jummah") return !!(m.jumuah || (m.timings && m.timings.Jummah && m.timings.Jummah.time));
+  if (f === "Ladies") return fac.indexOf("Ladies Space") > -1;
+  if (f === "Wudu") return fac.indexOf("Wudu Area") > -1;
+  if (f === "AC") return fac.indexOf("AC Hall") > -1;
+  if (f === "Parking") return fac.indexOf("Parking") > -1;
+  if (f === "Verified") return !!m.verified;
+  if (f === "Imam-updated") return !!(m.timings && m.tUpdated);
+  return true;
+}
+function msSrc(m, p) {
+  var s = m.timings && m.timings[p];
+  return !!(s && ((s.mode === "fixed" && s.time) || (s.mode === "offset" && s.min !== "" && s.min != null)));
+}
+function msAddrLine(m) { return [m.street, m.area, m.city, m.state, m.pin, m.country].filter(Boolean).map(dpEsc).join(", "); }
+function msContact(m) {
+  var h = "", web = msSafeUrl(m.website);
+  if (m.phone && msTel(m.phone)) h += '<a href="tel:' + msTel(m.phone) + '">📞 ' + dpEsc(m.phone) + "</a> ";
+  if (web) h += '<a target="_blank" rel="noopener noreferrer" href="' + dpEsc(web) + '">🌐 Website</a>';
+  if (m.hours) h += '<div class="masjid-loc">🕒 ' + dpEsc(m.hours) + "</div>";
+  return h ? '<div class="ms-contact">' + h + "</div>" : "";
+}
+function msSourceChip(m) {
+  return m.community ? "DeenPlus community" : m.osm ? "via OpenStreetMap" + (m.nameMatch ? " (name match)" : "") : m.sample ? "Sample data" : "Added on this device";
+}
+function msCard(m) {
+  var T = msTimes(m), asr = dpSettings().asr === "hanafi" ? "Hanafi" : "Shafi", addr = msAddrLine(m);
+  var tiles = MS_PRAYERS.map(function (p) {
+    var set = msSrc(m, p), tag = set ? (m.tVerified ? ["VERIFIED", " im"] : ["COMMUNITY", " cm"]) : ["APPROX", ""];
+    return '<div class="ms-tile"><span class="ms-tl">' + p + (p === "Asr" ? " <small>(" + asr + ")</small>" : "") + '</span><em class="ms-tag' + tag[1] + '">' + tag[0] + "</em><b>" + msT12(T.t[p]) + "</b></div>";
+  }).join("");
+  if (T.t.Jummah && T.t.Jummah !== "—") tiles += '<div class="ms-tile"><span class="ms-tl">Jummah</span><em class="ms-tag' + (m.tVerified ? " im" : " cm") + '">' + (m.tVerified ? "VERIFIED" : "COMMUNITY") + "</em><b>" + dpEsc(T.t.Jummah) + "</b></div>";
+  var title = T.imam ? (m.tVerified ? "JAMAAT TIMES (VERIFIED)" : "JAMAAT TIMES (COMMUNITY-SUBMITTED, UNVERIFIED)") : "AREA PRAYER TIMES (CALCULATED, NOT THIS MASJID'S JAMAAT)";
+  var upd = T.imam && m.tUpdated ? '<div class="dp-note">Last updated: ' + new Date(m.tUpdated).toLocaleDateString() + "</div>" : "";
+  var fac = (m.facilities || []).map(function (f) { return '<span class="mini-tag">' + dpEsc(f) + "</span>"; }).join("");
+  return '<div class="ms-card" id="mc_' + m.id + '"><div class="ms-hero" onclick="msHighlight(\'' + m.id + '\')"><span class="ms-dist">' + (m._dist < 99999 ? msDist(m._dist) : "—") + '</span><span class="ms-ico">🕌</span></div>' +
+    '<div class="ms-body"><div class="masjid-title">' + dpEsc(m.name) + (m.featured ? " ⭐" : "") + "</div>" +
+    (addr ? '<div class="masjid-loc">📍 ' + addr + "</div>" : "") + msContact(m) +
+    '<div><span class="ms-chip">' + msSourceChip(m) + "</span> " + msBadges(m) + "</div>" +
+    '<div class="ms-ttl">' + title + '</div><div class="ms-times">' + tiles + "</div>" + upd +
+    (fac ? '<div class="tags-list">' + fac + "</div>" : "") +
+    '<a class="ms-go" target="_blank" rel="noopener" href="' + msDirUrl(m) + '">Get Directions</a>' +
+    '<div class="ms-row3"><button class="secondary-btn" onclick="msViewOnMap(\'' + m.id + '\')">🗺 View on Map</button>' +
+    '<button class="secondary-btn" onclick="msDetail(\'' + m.id + '\')">Details</button>' +
+    '<button class="secondary-btn" onclick="msPin(\'' + m.id + '\')">' + (msIsPinned(m.id) ? "📌 Pinned" : "📌 Pin") + "</button></div></div></div>";
+}
+function msInjectCss() {
+  if (msEl("msCss")) return;
+  var s = document.createElement("style"); s.id = "msCss";
+  s.textContent = ".ms-search{background:#fff;border:1px solid #dcebe2;border-radius:16px;padding:12px;margin-bottom:12px}.ms-sr2{display:flex;gap:6px;margin-top:8px;align-items:center}.ms-sr2 select{padding:9px;border:1px solid #cfe3d7;border-radius:10px;background:#f5fbf7;font-size:12px;font-weight:700}" +
+    ".ms-count{font-size:20px;font-weight:800;color:#0d4f32;margin:4px 0 8px}.ms-info{background:#eef7f1;border:1px solid #dcebe2;border-radius:12px;padding:9px 12px;font-size:12px;color:#0d4f32;margin-bottom:8px}" +
+    ".ms-card{background:#fff;border:1px solid #dcebe2;border-radius:18px;overflow:hidden;margin-bottom:14px}.ms-hero{height:96px;background:linear-gradient(160deg,#136f47,#0b3d27);position:relative;display:grid;place-items:center}.ms-ico{font-size:42px}.ms-dist{position:absolute;top:10px;right:10px;background:rgba(11,14,13,.75);color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:14px}" +
+    ".ms-body{padding:13px;display:flex;flex-direction:column;gap:7px}.ms-chip{display:inline-block;font-size:11px;border:1px solid #cfe3d7;border-radius:14px;padding:3px 10px;color:#0d4f32;background:#f5fbf7;font-weight:600}.ms-ttl{font-size:11px;font-weight:800;color:#136f47;letter-spacing:.3px;margin-top:4px}" +
+    ".ms-times{display:grid;grid-template-columns:1fr 1fr;gap:7px}.ms-tile{background:#f3faf6;border:1px solid #dcebe2;border-radius:12px;padding:8px 10px;position:relative;display:flex;flex-direction:column;gap:2px}.ms-tl{font-size:12px;color:#5b6770}.ms-tl small{font-size:10px;font-weight:800;color:#136f47}.ms-tile b{font-size:17px;color:#111827}" +
+    ".ms-tag{position:absolute;top:7px;right:8px;font-style:normal;font-size:9px;font-weight:800;color:#a15c00;background:#fdecc8;border-radius:8px;padding:2px 6px}.ms-tag.im{color:#0d4f32;background:#f6e7b2}" +
+    ".ms-go{display:block;text-align:center;background:linear-gradient(135deg,#136f47,#0d4f32);color:#fff;text-decoration:none;font-weight:800;padding:12px;border-radius:26px;margin-top:4px}.ms-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}" +
+    ".ms-tag.cm{color:#7c5c0c;background:#fdf6dc}.ms-card-hl{outline:3px solid #d8c27a}.ms-contact{font-size:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ms-contact a{color:#136f47;font-weight:700;text-decoration:none}" +
+    "#msMap{height:270px;border-radius:14px;margin-top:10px;border:1px solid #dcebe2;z-index:0}.ms-mk{width:30px;height:30px;border-radius:50%;background:#136f47;border:2px solid #d8c27a;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.3)}.ms-mk.hl{background:#d8c27a;transform:scale(1.25)}.ms-me{width:16px;height:16px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 2px #2563eb}" +
+    ".dt-photos{display:flex;gap:6px;overflow-x:auto}.dt-photos img{height:90px;border-radius:10px}";
+  document.head.appendChild(s);
+}
+function msEnsureToolbar() {
+  var c = msEl("mosqueListContainer"); if (!c || !c.parentNode) return;
+  msInjectCss();
+  if (MS_RADII.indexOf(MS.radius) < 0) MS.radius = 5;
+  var tb = msEl("msToolbar");
+  if (!tb) {
+    tb = document.createElement("div"); tb.id = "msToolbar"; tb.className = "ms-search";
+    tb.innerHTML = '<label class="dp-l">Search by city, area, PIN / postal code or masjid name</label><input id="msPlace" class="dp-in" placeholder="e.g. Dadri, 201001, Jama Masjid Delhi" onkeydown="if(event.key===\'Enter\')msSearchPlace()" />' +
+      '<div class="ms-sr2"><select id="msRadius" onchange="msSetRadius(this.value)">' + MS_RADII.map(function (r) { return '<option value="' + r + '">' + r + " km</option>"; }).join("") +
+      '</select><button class="primary-btn" onclick="msSearchPlace()">Search</button><button class="secondary-btn" onclick="detectNearbyMosques()">📍 My location</button></div>' +
+      '<div class="ms-sr2"><span class="dp-note">Asr time:</span><select id="msAsr" onchange="msSetAsr(this.value)"><option value="shafi">Shafi / Maliki / Hanbali</option><option value="hanafi">Hanafi</option></select>' +
+      '<button class="secondary-btn" onclick="msToggleMap()" id="msMapBtn">Hide map</button></div>' +
+      '<div id="msMap"></div>' +
+      '<button class="secondary-btn dp-full" style="margin-top:8px" onclick="msImportOpen()">⬇ Masjid data import (OpenStreetMap)</button>';
+    c.parentNode.insertBefore(tb, c.parentNode.firstChild);
+    var si = msEl("mosqueSearchInput"); if (si) si.placeholder = "Filter results by masjid name or area…";
+  }
+  var r = msEl("msRadius"); if (r) r.value = String(MS.radius);
+  var a = msEl("msAsr"); if (a) a.value = dpSettings().asr === "hanafi" ? "hanafi" : "shafi";
+  var mp = msEl("msMap"); if (mp) mp.style.display = MS.mapOff ? "none" : "";
+  var mb = msEl("msMapBtn"); if (mb) mb.textContent = MS.mapOff ? "Show map" : "Hide map";
+}
+function msSetRadius(v) {
+  MS.radius = parseInt(v, 10) || 5; dpSet("deenplus_ms_radius", MS.radius);
+  if (MS.loc) msFetchOsm(MS.radius); else msRefresh();
+}
+function msSetAsr(v) {
+  dpSaveSetting("asr", v);
+  var ref = MS.loc || userCoords;
+  try { fetchPrayerByCoords(ref.lat, ref.lng, MS.placeLabel || "My GPS Location"); } catch (e) {}
+  msRefresh();
+}
+function msSearchPlace() {
+  var inp = msEl("msPlace"), q = inp ? inp.value.trim() : "";
+  if (!q) { dpToast("Jagah, PIN ya masjid ka naam likhein"); return; }
+  MS.loading = true; MS.err = ""; msRefresh();
+  var wait = Math.max(0, (MS.lastGeo || 0) + 1100 - Date.now()); MS.lastGeo = Date.now() + wait;
+  var param = /^\d{4,7}$/.test(q) ? "postalcode=" + encodeURIComponent(q) : "q=" + encodeURIComponent(q);
+  setTimeout(function () {
+    fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&" + param)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (a) {
+        if (!a.length) { MS.loading = false; MS.err = "Ye jagah nahi mili. Doosra naam, area ya PIN try karein."; msRefresh(); return; }
+        var p = a[0];
+        MS.loc = { lat: +p.lat, lng: +p.lon, ts: Date.now(), manual: true };
+        MS.placeLabel = String(p.display_name).split(",").slice(0, 3).join(",").trim();
+        userCoords = { lat: MS.loc.lat, lng: MS.loc.lng };
+        try { fetchPrayerByCoords(MS.loc.lat, MS.loc.lng, MS.placeLabel); } catch (e) {}
+        MS.loading = false; msFetchOsm(MS.radius);
+      })
+      .catch(function (e) { MS.loading = false; MS.err = "Jagah dhoondhne me problem (" + ((e && e.message) || "network") + ")"; msRefresh(); });
+  }, wait);
+}
+function renderMosqueList() {
+  var c = msEl("mosqueListContainer"); if (!c) return;
+  msEnsureToolbar();
+  var qEl = msEl("mosqueSearchInput"), q = (qEl ? qEl.value : "").trim().toLowerCase();
+  var fb = msEl("mosqueFilters");
+  if (fb) fb.innerHTML = MS_FILTERS.map(function (f) {
+    return '<button class="pill-btn' + (MS.filter === f ? " active" : "") + '" onclick="msSetFilter(\'' + f + '\')">' + f + "</button>";
+  }).join("");
+  var st = msEl("gpsStatus"), list = msAll();
+  list = list.filter(function (m) { return !m.sample; }); // never show the built-in demo masjids as real results
+  if (!q && MS.loc) list = list.filter(function (m) { return m._dist <= MS.radius; });
+  if (q) list = list.filter(function (m) {
+    return [m.name, m.street, m.area, m.city, m.state, m.country, m.pin].some(function (v) { return String(v || "").toLowerCase().indexOf(q) > -1; });
+  });
+  list = list.filter(function (m) { return msPass(m, MS.filter); });
+  if (st) st.textContent = MS.loading ? "Dhoondh rahe hain…" : "";
+  var maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q ? "Masjid near " + q : "Masjid near me");
+  var head = "";
+  if (MS.err) head += '<div class="ms-info">⚠ ' + dpEsc(MS.err) + ' <button class="secondary-btn" onclick="msFetchOsm(MS.radius,null,true)">Retry</button></div>';
+  if (MS.loc && !MS.loading) {
+    head += '<div class="ms-count">' + list.length + " masjid" + (list.length === 1 ? "" : "s") + " found</div>" +
+      '<div class="ms-info">Showing masjids within ' + MS.radius + " km of " + dpEsc(MS.placeLabel || "your location") + (MS.fromCache ? " • saved result, " + new Date(MS.fromCache).toLocaleTimeString() : "") +
+      ' <button class="secondary-btn" onclick="msFetchOsm(MS.radius,null,true)">↻ Refresh</button></div>' +
+      '<div class="ms-info">This is only what is mapped in OpenStreetMap in this area, it may be incomplete. Missing one? <b><a href="#" onclick="msAddOpen();return false">Add it</a></b>. Timings are <b>APPROX</b> (area prayer times) unless a masjid has <b>COMMUNITY</b> or <b>VERIFIED</b> jamaat times.</div>';
+  } else if (!MS.loc && !MS.loading) {
+    head += '<div class="ms-info">Upar jagah / PIN / masjid ka naam likh kar <b>Search</b> dabayein, ya <b>📍 My location</b> dabayein.</div>';
+  }
+  if (MS.loading && !list.length) { c.innerHTML = head + '<div class="card" style="text-align:center"><p class="card-desc">Aapke paas ki masjid dhoondh rahe hain…</p></div>'; msMapUpdate([]); return; }
+  if (!list.length) {
+    c.innerHTML = head + '<div class="card" style="text-align:center"><div class="card-title" style="font-size:15px">Koi masjid nahi mili</div>' +
+      '<p class="card-desc">Distance badhayein, filter hatayein, ya apni masjid add karein.</p>' +
+      '<button class="primary-btn" onclick="msAddOpen()">+ Ye masjid add karein</button> <button class="secondary-btn" onclick="msSetRadius(25)">25 km tak dhoondhein</button> <a class="dir-btn" href="' + maps + '" target="_blank" rel="noopener">Google Maps →</a></div>' + MS_CREDIT;
+    msMapUpdate([]); return;
+  }
+  var shown = list.slice(0, 60);
+  c.innerHTML = head + shown.map(msCard).join("") +
+    (MS.radius < 50 ? '<div style="text-align:center;margin-top:8px"><button class="secondary-btn" onclick="msSetRadius(MS_RADII[Math.min(4,MS_RADII.indexOf(MS.radius)+1)])">Aur door tak dhoondhein</button></div>' : "") +
+    MS_CREDIT.replace("Masjid data:", "Masjid data, place search and map:");
+  msMapUpdate(shown);
+}
+function msToggleMap() { MS.mapOff = !MS.mapOff; dpSet("deenplus_ms_mapoff", MS.mapOff); renderMosqueList(); }
+function msLoadLeaflet(cb) {
+  if (window.L && window.L.map) { cb(true); return; }
+  if (MS.lfQ) { MS.lfQ.push(cb); return; }
+  MS.lfQ = [cb];
+  function flush(ok) { var q = MS.lfQ; MS.lfQ = null; q.forEach(function (f) { f(ok); }); }
+  var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+  var s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+  s.onload = function () { flush(true); }; s.onerror = function () { flush(false); }; document.head.appendChild(s);
+}
+function msMapPopup(m) {
+  return "<b>" + dpEsc(m.name) + "</b><br>" + (m._dist < 99999 ? msDist(m._dist) + "<br>" : "") +
+    '<a target="_blank" rel="noopener" href="' + msDirUrl(m) + '">Directions</a> • <a href="#" onclick="msDetail(\'' + m.id + '\');return false">Details</a>';
+}
+function msMapUpdate(list) {
+  var box = msEl("msMap"), scr = msEl("screen-mosques");
+  if (!box || MS.mapOff || !scr || !scr.classList.contains("active")) return;
+  msLoadLeaflet(function (ok) {
+    if (!ok) { box.innerHTML = '<p class="dp-note" style="padding:14px">Map load nahi hua (internet?). List kaam karti hai.</p>'; return; }
+    var ref = MS.loc || userCoords;
+    if (!MS.map) {
+      MS.map = L.map(box).setView([ref.lat, ref.lng], 13);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(MS.map);
+      MS.layer = L.layerGroup().addTo(MS.map);
+    }
+    MS.layer.clearLayers(); MS.markers = {};
+    var pts = [];
+    if (MS.loc) { L.marker([ref.lat, ref.lng], { icon: L.divIcon({ className: "", html: '<div class="ms-me"></div>', iconSize: [16, 16] }) }).bindPopup("You are here").addTo(MS.layer); pts.push([ref.lat, ref.lng]); }
+    list.slice(0, 200).forEach(function (m) {
+      if (typeof m.lat !== "number") return;
+      var mk = L.marker([m.lat, m.lng], { icon: L.divIcon({ className: "", html: '<div class="ms-mk">🕌</div>', iconSize: [30, 30] }) });
+      mk.bindPopup(msMapPopup(m)); mk.on("click", function () { msHighlight(m.id, true); });
+      mk.addTo(MS.layer); MS.markers[m.id] = mk; pts.push([m.lat, m.lng]);
+    });
+    MS.map.invalidateSize();
+    if (pts.length > 1) MS.map.fitBounds(pts, { padding: [24, 24], maxZoom: 16 }); else if (pts.length) MS.map.setView(pts[0], 15);
+  });
+}
+function msHighlight(id, fromMap) {
+  var prev = document.querySelector(".ms-card-hl"); if (prev) prev.classList.remove("ms-card-hl");
+  var card = msEl("mc_" + id); if (card) { card.classList.add("ms-card-hl"); if (fromMap && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  Object.keys(MS.markers || {}).forEach(function (k) { var el = MS.markers[k]._icon; if (el && el.firstChild) el.firstChild.classList.toggle("hl", k === String(id)); });
+  var mk = (MS.markers || {})[id];
+  if (mk && !fromMap && MS.map) { MS.map.setView(mk.getLatLng(), Math.max(MS.map.getZoom(), 15)); mk.openPopup(); }
+}
+function msViewOnMap(id) {
+  if (MS.mapOff) { MS.mapOff = false; dpSet("deenplus_ms_mapoff", false); renderMosqueList(); }
+  var box = msEl("msMap"); if (box && box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(function () { msHighlight(id); }, 350);
+}
+function msRefresh() {
+  msRenderHome();
+  var s = msEl("screen-mosques"); if (s && s.classList.contains("active")) renderMosqueList();
+}
+
+/* ---------- Masjid detail ---------- */
+function msDetail(id) {
+  var m = MS.reg[id]; if (!m) { msAll(); m = MS.reg[id]; } if (!m) return;
+  var T = msTimes(m), stale = msStale(m);
+  var rows = MS_PRAYERS.map(function (p) { return "<div><span>" + p + "</span><b>" + msT12(T.t[p]) + "</b></div>"; }).join("") + "<div><span>Jummah</span><b>" + dpEsc(T.t.Jummah) + "</b></div>";
+  var note = T.imam
+    ? '<p class="dp-note">' + (m.tVerified ? "✔ Ye jamaat time verified hain." : "Ye jamaat time community/imam ne submit kiye hain, abhi verified nahi.") + (m.tUpdated ? " Last updated: " + new Date(m.tUpdated).toLocaleDateString() + "." : "") + (stale > 30 ? " ⚠ 30 din se purane hain, masjid se confirm kar lein." : "") + "</p>"
+    : '<p class="dp-note">Is masjid ke jamaat time abhi nahi mile. Upar ke time <b>area ke calculated prayer time</b> hain, is masjid ke nahi. Imam sahab neeche button se asli time daal sakte hain.</p>';
+  var key = msKey(m);
+  openDpModal(
+    dpModalHead(dpEsc(m.name)) +
+    '<div class="masjid-loc">' + (msAddrLine(m) || "Address available nahi") + (m._dist < 99999 ? " • " + msDist(m._dist) : "") + "</div>" + msContact(m) +
+    '<div><span class="ms-chip">' + msSourceChip(m) + "</span> " + msBadges(m) + "</div>" +
+    '<div class="dp-receipt">' + rows + "</div>" + note +
+    '<div class="tags-list">' + (m.facilities || []).map(function (f) { return '<span class="mini-tag">' + dpEsc(f) + "</span>"; }).join("") + "</div>" +
+    '<div id="dtPhotos" class="dt-photos"></div>' +
+    '<div class="dp-row"><a class="dir-btn" target="_blank" rel="noopener" href="' + msDirUrl(m) + '">Directions →</a>' +
+    '<button class="secondary-btn" onclick="msPin(\'' + m.id + '\')">' + (msIsPinned(m.id) ? "📌 Unpin" : "📌 Meri Masjid banao") + "</button></div>" +
+    '<button class="primary-btn dp-full" onclick="msDonate(\'' + m.id + '\')">💝 Chanda / Donate (UPI)</button>' +
+    '<button class="secondary-btn dp-full" onclick="msWizard(\'' + m.id + '\')">🕌 Main imam / committee hu — timing update karein</button>' +
+    (key ? '<label class="secondary-btn dp-full" style="text-align:center;cursor:pointer">📷 Photo add karein<input type="file" accept="image/*" hidden onchange="msPhotoPick(\'' + m.id + '\',this)" /></label>' : "") +
+    '<button class="report-btn dp-full" onclick="msReport(\'' + m.id + '\')">Galat timing / jaankari report karein</button>' +
+    '<p class="dp-note">Source: ' + msSourceChip(m) + (m.osm ? ' • <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/' + String(m.id).replace(/^osm_(node|way|relation)/, "$1/") + '">OSM record</a> • © OpenStreetMap contributors' : "") + "</p>"
+  );
+  msLoadPhotos(m);
+}
+function msPhotoUrl(path) { return DP_CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/masjid-photos/" + String(path).split("/").map(encodeURIComponent).join("/"); }
+function msLoadPhotos(m) {
+  var key = msKey(m); if (!sbOn() || !key) return;
+  sbReq("/rest/v1/masjid_photos?select=path&status=eq.approved&masjid_key=eq." + encodeURIComponent(key) + "&limit=8").then(function (rows) {
+    var el = msEl("dtPhotos"); if (!el || !rows || !rows.length) return;
+    el.innerHTML = rows.map(function (r) { return '<img loading="lazy" alt="Masjid photo" src="' + dpEsc(msPhotoUrl(r.path)) + '" />'; }).join("");
+  }).catch(function () {});
+}
+function msResize(file, cb) {
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function () {
+    var s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    c.toBlob(function (b) { cb(b); }, "image/jpeg", 0.8);
+  };
+  img.onerror = function () { cb(null); }; img.src = url;
+}
+function msPhotoPick(id, input) {
+  var m = MS.reg[id], f = input.files && input.files[0]; if (!m || !f) return;
+  if (!sbOn()) { dpToast("Photo upload ke liye cloud (Supabase) setup chahiye"); return; }
+  if (!confirm("Kya ye photo aapne khud kheenchi hai ya aapko ise share karne ki ijazat hai? Photo verify hone ke baad dikhegi.")) return;
+  msResize(f, function (blob) { if (!blob) { dpToast("Photo padh nahi paye"); return; } msUploadBlob(m, blob); });
+}
+function msUploadBlob(m, blob) {
+  var key = msKey(m), path = "pending/" + key + "/" + Date.now() + ".jpg";
+  fetch(DP_CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/masjid-photos/" + path.split("/").map(encodeURIComponent).join("/"), {
+    method: "POST", headers: { apikey: DP_CONFIG.SUPABASE_ANON_KEY, Authorization: "Bearer " + DP_CONFIG.SUPABASE_ANON_KEY, "Content-Type": "image/jpeg" }, body: blob
+  }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return sbPost("masjid_photos", { masjid_key: key, path: path, status: "pending" }); })
+    .then(function () { dpToast("Photo bhej di gayi. Verify hone ke baad dikhegi."); })
+    .catch(function (e) { dpToast("Photo upload nahi hui (" + ((e && e.message) || "network") + ")"); });
+}
+function msReport(id) {
+  var m = MS.reg[id]; if (!m) return;
+  var reason = prompt("Kya galat hai? (jaise: galat timing / band ho gayi / galat jagah)");
+  if (!reason || reason.trim().length < 3) return;
+  var r = dpGet(DP.rep, []); r.unshift({ id: Date.now(), masjid: m.name, reason: reason.trim(), date: new Date().toISOString() }); dpSet(DP.rep, r);
+  if (sbOn() && msKey(m)) sbPost("masjid_reports", { masjid_key: msKey(m), reason: reason.trim().slice(0, 500) }).then(function () { dpToast("Report bhej di gayi"); }, function () { dpToast("Report device me save hui (cloud nahi gayi)"); });
+  else dpToast("Report device me save hui");
+}
+function msSubmitMasjid(m) {
+  if (!sbOn() || !m.key) return Promise.resolve(false);
+  return sbPost("masjids", { key: m.key, name: m.name, area: m.area || "", city: m.city || "", state: m.state || "", country: m.country || "", pin: m.pin || "", lat: m.lat, lng: m.lng, phone: m.phone || "", website: m.website || "", facilities: m.facilities || [], status: "pending" })
+    .then(function () { return true; }, function () { return false; });
+}
+function msSubmitTimings(m) {
+  var k = msKey(m); if (!sbOn() || !k || !m.timings || typeof m.lat !== "number") return Promise.resolve(false);
+  return sbPost("masjid_timings", { masjid_key: k, lat: m.lat, lng: m.lng, timings: m.timings, upi_id: m.upi || null, upi_name: m.upiName || null, status: "pending" })
+    .then(function () { return true; }, function () { return false; });
+}
+/* ---------- Chanda (UPI) ---------- */
+function msDonate(id) {
+  var m = MS.reg[id]; if (!m) return;
+  if (!m.upi) { dpToast("Is masjid ne abhi UPI ID nahi daali"); return; }
+  openDonate(m.name);
+  var u = msEl("dnUpi"); if (u) u.value = m.upi;
+  var sheet = msEl("dpSheet");
+  if (sheet) sheet.insertAdjacentHTML("beforeend", '<p class="dp-note">' + ((m.verified || m.tVerified) ? "✔ Verified masjid." : "⚠ Ye masjid abhi verified nahi hai.") +
+    " UPI app me payee naam <b>" + dpEsc(m.upiName || m.name) + "</b> se match karein, tabhi pay karein.</p>");
+}
+
+/* ---------- Imam wizard ---------- */
+function msWizard(id) {
+  var m = MS.reg[id]; if (!m) return;
+  var t = m.timings || {}, fac = m.facilities || [];
+  function row(p) {
+    var s = t[p] || {};
+    return '<div class="ms-row"><b>' + p + '</b><input type="time" id="wt_' + p + '" value="' + (s.mode === "fixed" ? s.time : "") + '" />' +
+      '<input type="number" id="wo_' + p + '" placeholder="ya azan ke +min" value="' + (s.mode === "offset" ? s.min : "") + '" /></div>';
+  }
+  var facs = ["Wudu Area", "Ladies Space", "AC Hall", "Parking"].map(function (f) {
+    return '<label class="facility-chip"><input type="checkbox" class="wf" value="' + f + '"' + (fac.indexOf(f) > -1 ? " checked" : "") + " />" + f + "</label>";
+  }).join("");
+  openDpModal(
+    dpModalHead("🕌 Imam / Committee Panel") +
+    '<p class="dp-note"><b>Imam sahab, ye 3 aasaan steps hain.</b> Jo aap daalenge wo namaziyon ko app me dikhega. Abhi ye sirf is phone me save hota hai; sabko dikhane ke liye server wala phase (agla step) chahiye.</p>' +
+    '<div class="section-title">Step 1: Masjid ki jaankari</div>' +
+    '<input class="dp-in" id="wz_n" placeholder="Masjid ka naam" value="' + dpEsc(m.name) + '" /><input class="dp-in" id="wz_a" placeholder="Area / mohalla" value="' + dpEsc(m.area || "") + '" />' +
+    '<div class="two-col"><input class="dp-in" id="wz_c" placeholder="City" value="' + dpEsc(m.city || "") + '" /><input class="dp-in" id="wz_p" placeholder="PIN" value="' + dpEsc(m.pin || "") + '" /></div>' +
+    '<div class="section-title">Step 2: Jamaat ke time</div>' +
+    '<p class="dp-note">Har namaz ka fixed time daalein (jaise 5:30), <b>ya</b> "azan ke X minute baad" daalein (jaise 10). Offset daalne se roz badalna nahi padega. Khali chhodne par calculated azan dikhega.</p>' +
+    MS_PRAYERS.map(row).join("") +
+    '<div class="ms-row"><b>Jummah</b><input type="time" id="wt_Jummah" value="' + (t.Jummah && t.Jummah.time ? t.Jummah.time : "") + '" /><span></span></div>' +
+    '<div class="section-title">Step 3: Chanda aur suvidhayein</div>' +
+    '<p class="dp-note">Masjid ka UPI ID daalein taaki namazi seedha chanda de sakein. UPI ID sirf wahi daalein jo masjid ke bank account se juda ho.</p>' +
+    '<input class="dp-in" id="wz_u" placeholder="UPI ID (jaise masjidnoor@upi)" value="' + dpEsc(m.upi || "") + '" /><input class="dp-in" id="wz_un" placeholder="UPI par dikhne wala naam" value="' + dpEsc(m.upiName || "") + '" />' +
+    '<div class="chips-row">' + facs + "</div>" +
+    '<button class="primary-btn dp-full" onclick="msWizardSave(\'' + m.id + '\')">Save karein</button>'
+  );
+}
+function msWizardSave(id) {
+  var m = MS.reg[id]; if (!m) return;
+  var name = msEl("wz_n").value.trim(); if (!name) { dpToast("Masjid ka naam daalein"); return; }
+  var upi = msEl("wz_u").value.trim();
+  if (upi && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi)) { dpToast("UPI ID sahi format me daalein (name@bank)"); return; }
+  var timings = {}, any = false;
+  MS_PRAYERS.forEach(function (p) {
+    var tv = msEl("wt_" + p).value, ov = msEl("wo_" + p).value;
+    if (tv) { timings[p] = { mode: "fixed", time: tv }; any = true; }
+    else if (ov !== "") { timings[p] = { mode: "offset", min: parseInt(ov, 10) || 0 }; any = true; }
+  });
+  var j = msEl("wt_Jummah").value; if (j) { timings.Jummah = { mode: "fixed", time: j }; any = true; }
+  var c = {}; for (var k in m) if (k.charAt(0) !== "_" && k !== "sample") c[k] = m[k];
+  c.name = name; c.area = msEl("wz_a").value.trim(); c.city = msEl("wz_c").value.trim(); c.pin = msEl("wz_p").value.trim();
+  c.upi = upi; c.upiName = msEl("wz_un").value.trim();
+  c.facilities = [].slice.call(document.querySelectorAll(".wf")).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+  c.timings = timings; if (any) c.tUpdated = new Date().toISOString();
+  var list = loadMosques(), idx = -1;
+  list.forEach(function (x, i) { if (String(x.id) === String(c.id)) idx = i; });
+  if (idx > -1) list[idx] = c; else list.unshift(c);
+  storeMosques(list);
+  var pin = dpGet(MS.pinKey, null); if (pin && String(pin.id) === String(c.id)) dpSet(MS.pinKey, c);
+  msSubmitTimings(c).then(function (ok) { dpToast(ok ? "Verification ke liye cloud par bheja gaya" : (sbOn() ? "Cloud par nahi gaya, device me save hai" : "Sirf is device me save hua")); });
+  msAll(); msRefresh();
+  openDpModal(dpModalHead("✅ Save ho gaya") +
+    '<p class="dp-note">Ab is masjid ki timing aur chanda option app me dikhega. Ab masjid me logo ko app ke baare me bataiye:</p>' +
+    '<button class="primary-btn dp-full" onclick="msPoster(\'' + c.id + '\')">🖼️ Masjid poster banayein (PNG)</button>' +
+    '<button class="secondary-btn dp-full" onclick="msWhatsapp(\'' + c.id + '\')">💬 WhatsApp group me bhejein</button>' +
+    '<button class="secondary-btn dp-full" onclick="msDetail(\'' + c.id + '\')">Masjid page dekhein</button>');
+}
+
+/* ---------- Poster + WhatsApp ---------- */
+function msShareText(m) {
+  var T = msTimes(m);
+  return "Assalamu Alaikum! " + m.name + " ki jamaat timing ab DeenPlus app me dekhein:\n" +
+    MS_PRAYERS.map(function (p) { return p + ": " + msT12(T.t[p]); }).join(" | ") + "\nJummah: " + T.t.Jummah +
+    (m.upi ? "\nChanda UPI se bhi de sakte hain: " + m.upi : "") + "\n" + location.href;
+}
+function msWhatsapp(id) {
+  var m = MS.reg[id]; if (!m) return;
+  window.open("https://wa.me/?text=" + encodeURIComponent(msShareText(m)), "_blank");
+}
+function msPoster(id) {
+  var m = MS.reg[id]; if (!m) return;
+  var T = msTimes(m), c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+  var x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 1080, 1350);
+  g.addColorStop(0, "#136f47"); g.addColorStop(1, "#0d4f32");
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1350); x.textAlign = "center";
+  x.fillStyle = "#f6e7b2"; x.font = "bold 64px sans-serif"; x.fillText(m.name, 540, 150, 960);
+  x.fillStyle = "#d8c27a"; x.font = "34px sans-serif"; x.fillText([m.area, m.city].filter(Boolean).join(", "), 540, 205, 960);
+  x.fillStyle = "#184336"; x.fillRect(120, 260, 840, 720);
+  var y = 350;
+  MS_PRAYERS.concat(["Jummah"]).forEach(function (p) {
+    x.textAlign = "left"; x.fillStyle = "#f6e7b2"; x.font = "bold 44px sans-serif"; x.fillText(p, 170, y);
+    x.textAlign = "right"; x.fillStyle = "#ffffff"; x.fillText(p === "Jummah" ? T.t.Jummah : msT12(T.t[p]), 910, y); y += 100;
+  });
+  x.textAlign = "center"; x.fillStyle = "#ffffff"; x.font = "38px sans-serif";
+  if (m.upi) { x.fillText("Masjid Chanda (UPI): " + m.upi, 540, 1080, 960); }
+  x.fillStyle = "#f6e7b2"; x.font = "bold 42px sans-serif"; x.fillText("DeenPlus app me dekhein: namaz time, qibla, quran", 540, 1190, 980);
+  x.fillStyle = "#d8c27a"; x.font = "28px sans-serif"; x.fillText(location.href, 540, 1250, 980);
+  var a = document.createElement("a"); a.download = "masjid-poster.png"; a.href = c.toDataURL("image/png"); a.click(); dpToast("Poster save ho gaya");
+}
+
+/* ---------- ADD MASJID (location + duplicate check) ---------- */
+MS.add = { lat: null, lng: null };
+function toggleMosqueForm(force) { if (force === false) { closeDpModal(); return; } msAddOpen(); }
+function msAddOpen() {
+  MS.add = { lat: null, lng: null };
+  var facs = ["Wudu Area", "Ladies Space", "AC Hall", "Parking"].map(function (f) {
+    return '<label class="facility-chip"><input type="checkbox" class="maf" value="' + f + '"' + (f === "Wudu Area" ? " checked" : "") + " />" + f + "</label>";
+  }).join("");
+  openDpModal(
+    dpModalHead("➕ Nayi masjid add karein") +
+    '<p class="dp-note">Masjid ki <b>sahi location</b> zaroori hai, tabhi wo logon ko "paas ki masjid" me dikhegi. Pehle location set karein:</p>' +
+    '<div class="dp-row"><button class="primary-btn" onclick="msAddGps()">📍 Main masjid me hu (GPS)</button><button class="secondary-btn" onclick="msAddFind()">🔎 Address se dhoondhein</button></div>' +
+    '<div class="ms-info" id="maLoc">Location abhi set nahi hui.</div>' +
+    '<input class="dp-in" id="ma_n" placeholder="Masjid ka naam *" /><input class="dp-in" id="ma_a" placeholder="Area / mohalla / road" />' +
+    '<div class="two-col"><input class="dp-in" id="ma_c" placeholder="City" /><input class="dp-in" id="ma_p" placeholder="PIN code" /></div>' +
+    '<input class="dp-in" id="ma_k" placeholder="Country" value="India" />' +
+    '<label class="dp-l">Jummah ka time (optional)</label><input class="dp-in" type="time" id="ma_j" />' +
+    '<div class="chips-row">' + facs + "</div>" +
+    '<button class="primary-btn dp-full" onclick="msAddSave()">Save karein</button>' +
+    '<p class="dp-note">Abhi ye sirf is phone me save hoga. Poori duniya ko dikhane ke liye server wala phase chahiye. Aap masjid <b>OpenStreetMap.org</b> par bhi add kar sakte hain, wo apne aap sabko dikhegi.</p>'
+  );
+}
+function msAddSetLoc(lat, lng, note) {
+  MS.add = { lat: lat, lng: lng };
+  var el = msEl("maLoc");
+  if (el) el.innerHTML = "✔ Location set: " + lat.toFixed(5) + ", " + lng.toFixed(5) + (note ? " (" + dpEsc(note) + ")" : "") +
+    ' • <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat + "," + lng + '">Maps me check karein</a>';
+}
+function msAddFill(id, v) { var e = msEl(id); if (e && !e.value && v) e.value = v; }
+function msAddGps() {
+  if (!navigator.geolocation) { dpToast("GPS is device me nahi hai"); return; }
+  dpToast("Location le rahe hain…");
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    var lat = pos.coords.latitude, lng = pos.coords.longitude;
+    msAddSetLoc(lat, lng, "±" + Math.round(pos.coords.accuracy || 0) + " m");
+    fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=" + lat + "&lon=" + lng)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var a = (d && d.address) || {};
+        msAddFill("ma_a", a.suburb || a.neighbourhood || a.road || "");
+        msAddFill("ma_c", a.city || a.town || a.village || a.county || "");
+        msAddFill("ma_p", a.postcode || ""); var k = msEl("ma_k"); if (k && a.country) k.value = a.country;
+      }).catch(function () {});
+  }, function () { dpToast("Location nahi mili. Address se dhoondhein."); }, { enableHighAccuracy: true, timeout: 15000 });
+}
+function msAddFind() {
+  var q = [msEl("ma_n").value, msEl("ma_a").value, msEl("ma_c").value, msEl("ma_k").value].filter(Boolean).join(", ").trim();
+  if (!q) { dpToast("Pehle naam ya address likhein"); return; }
+  fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q))
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (a) {
+      if (!a.length) { dpToast("Address nahi mila. Area/city likh kar dobara try karein ya GPS use karein."); return; }
+      msAddSetLoc(+a[0].lat, +a[0].lon, String(a[0].display_name).split(",").slice(0, 2).join(","));
+    }).catch(function () { dpToast("Address search me problem. GPS try karein."); });
+}
+function msFindDup(name, lat, lng) {
+  var n = String(name).toLowerCase().replace(/[^a-z0-9]/g, ""), best = null;
+  msAll().forEach(function (m) {
+    if (typeof m.lat !== "number" || m.sample) return;
+    var d = calcDistanceKm(lat, lng, m.lat, m.lng) * 1000, mn = String(m.name).toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (d < 80 || (d < 500 && n && mn && (mn.indexOf(n) > -1 || n.indexOf(mn) > -1))) { if (!best || d < best.d) best = { m: m, d: d }; }
+  });
+  return best;
+}
+function msAddSave() {
+  var A = MS.add, name = msEl("ma_n").value.trim();
+  if (!name) { dpToast("Masjid ka naam likhein"); return; }
+  if (typeof A.lat !== "number") { dpToast("Pehle location set karein (GPS ya address se)"); return; }
+  var dup = msFindDup(name, A.lat, A.lng);
+  if (dup && !confirm('Paas me "' + dup.m.name + '" (' + Math.round(dup.d) + " m door) pehle se hai.\nOK = ye alag masjid hai, phir bhi add karo\nCancel = pehle se wali masjid dekho")) { msDetail(dup.m.id); return; }
+  var m = {
+    id: Date.now(), name: name, area: msEl("ma_a").value.trim(), city: msEl("ma_c").value.trim(), pin: msEl("ma_p").value.trim(),
+    country: msEl("ma_k").value.trim(), lat: A.lat, lng: A.lng, verified: false, source: "user", addedAt: new Date().toISOString(),
+    facilities: [].slice.call(document.querySelectorAll(".maf")).filter(function (x) { return x.checked; }).map(function (x) { return x.value; })
+  };
+  var j = msEl("ma_j").value; if (j) { m.timings = { Jummah: { mode: "fixed", time: j } }; m.tUpdated = new Date().toISOString(); }
+  if (sbOn()) m.key = msGenKey();
+  var list = loadMosques(); list.unshift(m); storeMosques(list);
+  msSubmitMasjid(m).then(function (ok) { if (sbOn()) dpToast(ok ? "Verification ke liye bheja gaya (pending)" : "Cloud par nahi gaya, device me save hai"); });
+  msAll(); msRefresh();
+  openDpModal(dpModalHead("✅ Masjid add ho gayi") + "<p><b>" + dpEsc(name) + '</b> ab "paas ki masjid" list me dikhegi.</p>' +
+    '<p class="dp-note">Imam/committee ho to ab jamaat ke time aur chanda UPI bhi daal dein:</p>' +
+    '<button class="primary-btn dp-full" onclick="msWizard(\'' + m.id + '\')">🕌 Jamaat time + UPI daalein</button>' +
+    '<button class="secondary-btn dp-full" onclick="msPin(\'' + m.id + '\')">📌 Meri Masjid banao</button>' +
+    '<button class="secondary-btn dp-full" onclick="closeDpModal()">Done</button>');
+}
+
+/* ---------- IMPORT OpenStreetMap data into the app's own saved database ---------- */
+MS.dbKey = "deenplus_osm_db_v1"; MS.db = []; MS.dbMeta = {};
+function msCompact(m) {
+  var o = { i: m.id, n: m.unnamed ? "" : m.name, y: +m.lat.toFixed(5), x: +m.lng.toFixed(5) };
+  var map = { a: "area", c: "city", k: "country", p: "pin", st: "street", s: "state", w: "website", t: "phone", h: "hours" };
+  for (var k in map) if (m[map[k]]) o[k] = m[map[k]];
+  if (m.facilities && m.facilities.length) o.f = m.facilities;
+  if (m.nameMatch) o.nm = 1;
+  return o;
+}
+function msExpand(c) {
+  return { id: c.i, osm: true, nameMatch: !!c.nm, name: c.n || MS_NONAME, unnamed: !c.n, street: c.st || "", area: c.a || "", city: c.c || "", state: c.s || "",
+    country: c.k || "", pin: c.p || "", website: c.w || "", phone: c.t || "", hours: c.h || "", lat: c.y, lng: c.x, facilities: c.f || [], verified: false };
+}
+function msSaveDb(items, meta) {
+  try { localStorage.setItem(MS.dbKey, JSON.stringify({ meta: meta, items: items.map(msCompact) })); return true; } catch (e) { return false; }
+}
+function msImportOpen() {
+  var meta = MS.dbMeta || {};
+  openDpModal(
+    dpModalHead("⬇ Masjid data import") +
+    '<div class="dp-stat sm"><b id="imCount">' + MS.db.length + "</b><span>masjid app me saved (OpenStreetMap)" + (meta.ts ? " • last: " + dpEsc(meta.last || "") + ", " + new Date(meta.ts).toLocaleDateString() : "") + "</span></div>" +
+    '<p class="dp-note">Is area ki saari masjid OpenStreetMap se download hoke app me hamesha ke liye save ho jayengi (offline bhi dikhengi). Shehar-level import ke liye theek hai.</p>' +
+    '<input class="dp-in" id="imPlace" placeholder="Jagah ka naam (khali = meri current location)" value="' + dpEsc(MS.placeLabel || "") + '" />' +
+    '<select class="lang-select dp-full" id="imRadius"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="30">30 km</option></select>' +
+    '<button class="primary-btn dp-full" onclick="msImportRun()">Import shuru karein</button>' +
+    '<div class="ms-info" id="imStatus">Taiyar.</div>' +
+    '<p class="dp-note">Data: © OpenStreetMap contributors. Bahut bade area (poora state/desh) ke liye ye tareeka nahi, wo server (Supabase) se hoga.</p>' +
+    (MS.db.length ? '<button class="report-btn dp-full" onclick="msImportClear()">Saved OSM data hatayein</button>' : "")
+  );
+}
+function msImportRun() {
+  var st = msEl("imStatus"), q = msEl("imPlace").value.trim(), r = parseInt(msEl("imRadius").value, 10) || 10;
+  function say(t) { var s = msEl("imStatus"); if (s) s.textContent = t; }
+  function fail(t) { say("❌ " + t); }
+  function go(lat, lng, label) {
+    say("OpenStreetMap se masjid la rahe hain… (1-2 minute lag sakte hain)");
+    var around = "(around:" + r * 1000 + "," + lat + "," + lng + ")", f = '["amenity"="place_of_worship"]["religion"="muslim"]';
+    var qq = "[out:json][timeout:60][maxsize:67108864];(node" + f + around + ";way" + f + around + ";relation" + f + around + ");out center tags;";
+    msOverpass(qq, 0, function (j) {
+      var items = (j.elements || []).map(msFromOsm).filter(Boolean).slice(0, 6000);
+      var byId = {}, added = 0, upd = 0;
+      MS.db.forEach(function (m) { byId[m.id] = m; });
+      items.forEach(function (m) { if (byId[m.id]) upd++; else added++; byId[m.id] = m; });
+      var all = Object.keys(byId).map(function (k) { return byId[k]; }), meta = { ts: Date.now(), last: label, n: all.length };
+      if (!msSaveDb(all, meta)) { fail("Phone ki storage bhar gayi. Chhota radius lein ya purana data hatayein."); return; }
+      MS.db = all; MS.dbMeta = meta;
+      var c = msEl("imCount"); if (c) c.textContent = all.length;
+      say("✔ " + items.length + " masjid mili (" + added + " nayi, " + upd + " update). App me ab total " + all.length + " saved.");
+      msRefresh();
+    }, function (why) { fail("Server busy ya slow (" + why + "). Thodi der baad ya chhota radius try karein."); }, "", 75000);
+  }
+  if (q) {
+    say("Jagah dhoondh rahe hain…");
+    fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q))
+      .then(function (x) { if (!x.ok) throw new Error("HTTP " + x.status); return x.json(); })
+      .then(function (a) {
+        if (!a.length) { fail("Ye jagah nahi mili."); return; }
+        var p = a[0], lbl = String(p.display_name).split(",").slice(0, 2).join(",").trim();
+        MS.loc = { lat: +p.lat, lng: +p.lon, ts: Date.now(), manual: true }; MS.placeLabel = lbl; userCoords = { lat: MS.loc.lat, lng: MS.loc.lng };
+        try { fetchPrayerByCoords(MS.loc.lat, MS.loc.lng, lbl); } catch (e) {}
+        go(+p.lat, +p.lon, lbl);
+      }, function (e) { fail("Jagah dhoondhne me problem (" + ((e && e.message) || "network") + ")"); });
+  } else if (MS.loc) go(MS.loc.lat, MS.loc.lng, MS.placeLabel || "My location");
+  else fail("Jagah ka naam likhein ya pehle 'My location' dabayein.");
+}
+function msImportClear() {
+  if (!confirm("OpenStreetMap se saved saari masjid is phone se hatayein? (Aapki khud ki add/edit ki hui masjid rahengi.)")) return;
+  MS.db = []; MS.dbMeta = {};
+  try { localStorage.removeItem(MS.dbKey); } catch (e) {}
+  msRefresh(); msImportOpen();
+}
+
+/* ---------- hooks + start ---------- */
+var _msApplyTimings = applyTimingsToUI;
+applyTimingsToUI = function () { _msApplyTimings.apply(this, arguments); msRefresh(); };
+setInterval(msRenderHome, 60000);
+if (MS.loc) {
+  try { fetchPrayerByCoords(MS.loc.lat, MS.loc.lng, "My GPS Location"); } catch (e) {}
+  msFetchOsm(MS.radius);
+}
+msRefresh();
+if (!MS.loc && navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({ name: "geolocation" }).then(function (p) {
+    if (p.state === "granted") msLocate(function () { msFetchOsm(MS.radius); });
+  }).catch(function () {});
+}
