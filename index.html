@@ -52,6 +52,13 @@
         <span>Resume →</span>
       </div>
 
+      <div class="reminder-card">
+        <span id="homeReminderText">Islamic reminder</span>
+        <button onclick="dpNextReminder(1)">Next</button>
+      </div>
+
+      <div id="homeNearest"></div>
+
       <div class="card">
         <div class="card-header">
           <span class="card-tag">MOSQUE FINDER</span>
@@ -169,6 +176,8 @@
         <button class="add-mosque-btn" onclick="toggleMosqueForm()">+ Add Masjid</button>
       </div>
 
+      <button class="secondary-btn" style="width:100%;margin-bottom:10px;" onclick="openDonationHistory()">🧾 My Chanda History</button>
+
       <form id="mosqueForm" class="form-box hidden" onsubmit="saveNewMosque(event)">
         <div class="card-title" style="font-size:15px; margin-bottom:10px;">Add Missing Masjid</div>
         <input type="text" id="mName" placeholder="Masjid Name *" required />
@@ -204,6 +213,7 @@
         />
       </div>
 
+      <div class="filter-pills" id="mosqueFilters"></div>
       <div id="gpsStatus" style="font-size:11px; color:#136f47; margin-bottom:10px; font-weight:600;"></div>
       <div id="mosqueListContainer"></div>
     </main>
@@ -292,15 +302,24 @@
             <div class="more-icon">🖼️</div>
             <div class="more-info"><strong>Media & Cards</strong><span>Wallpapers & Eid cards</span></div>
           </div>
+          <div class="more-card" onclick="openMoreFeature('Islamic Learning Academy')">
+            <div class="more-icon">🎓</div>
+            <div class="more-info"><strong>Learning Academy</strong><span>Namaz, Wuzu, Quiz, Kids</span></div>
+          </div>
           <div class="more-card" onclick="openMoreFeature('Account & Settings')">
             <div class="more-icon">⚙️</div>
-            <div class="more-info"><strong>Account & App</strong><span>Login, Language, Theme</span></div>
-          </div>
-          <div class="more-card" onclick="openMoreFeature('Admin Dashboard')">
-            <div class="more-icon">🛡️</div>
-            <div class="more-info"><strong>Admin Panel</strong><span>Verify Masjids & Users</span></div>
+            <div class="more-info"><strong>Account & App</strong><span>Profile, Theme, Support</span></div>
           </div>
         </div>
+      </div>
+
+      <!-- GENERIC FEATURE SCREEN (Calendar, Zakat, Community, Halal, Media, Academy, Settings) -->
+      <div id="featureSubScreen" class="hidden">
+        <div class="feature-top">
+          <button class="secondary-btn" onclick="backToMoreHub()">← Back</button>
+          <div class="section-title" id="featureTitle" style="margin:0;"></div>
+        </div>
+        <div id="featureBody"></div>
       </div>
 
       <!-- DUAS & AZKAR VIEW -->
@@ -500,6 +519,9 @@
       </div>
     </nav>
   </div>
+
+  <div id="dpModal" class="dp-modal hidden" onclick="if(event.target===this)closeDpModal()"><div class="dp-sheet" id="dpSheet"></div></div>
+  <div id="dpToast" class="dp-toast"></div>
 
   <script src="app.js"></script>
 </body>
